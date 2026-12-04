@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Yolanda Fontanillas">
+  <title>Funciones definidas por el usuario (UDF) — MySQL UF05</title>
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./estilos.css">
+  <script src="./consultas.js" defer></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+  <header class="site-header">
+    <nav aria-label="Navegación principal" class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <a class="brand" href="./index.html">SQL <span>·</span> Curso SOC</a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <li><a href="./index.html">Inicio</a></li>
+        <li><a href="./funciones.html" aria-current="page">Funciones UDF</a></li>
+        <li><a href="./stored_procedures.html">Procedimientos almacenados</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="flex-1">
+    <section class="hero">
+      <div class="shell py-12 sm:py-16">
+        <a class="back-link" href="./index.html">Volver al índice</a>
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Funciones definidas por el usuario (UDF)</h1>
+            <p class="mt-3 text-lg">Ejercicios 1 y 2 sobre la base de datos <code>nomina5</code>.</p>
+          </div>
+          <a class="download" href="./nomina5.sql" download>Descargar nomina5.sql</a>
+        </div>
+      </div>
+    </section>
+    <section class="shell py-10 sm:py-14" aria-labelledby="ejercicios">
+      <h2 id="ejercicios" class="text-2xl font-bold tracking-tight">Ejercicios</h2>
+      <p class="mt-2 mb-5 text-slate-600">Importa nomina5.sql en MySQL Workbench y trabaja en el esquema nomina5. Abre cada ejercicio para consultar el enunciado y el código SQL.</p>
+      <p id="estado-copia" class="sr-only" role="status"></p>
+      <div class="grid gap-3">
+        <details class="exercise" id="ejercicio-1">
+          <summary>
+            <span class="exercise-number">1.</span>
+            <span><code>fx_nombre_resumido</code> · Resumir el nombre de cada empleado</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado</h3>
+            <p>Crea una función que reciba el nombre y el apellido y devuelva la inicial del nombre, un punto, un espacio y el apellido en mayúsculas. Ejemplo: <code>M. RODRIGUEZ</code>.</p>
+            <p>Comprueba la función con la tabla <code>empleado</code>. Muestra <code>pk_empleado</code>, nombre resumido, nombre y apellido. Ordena por apellido.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Creación de fx_nombre_resumido</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Creación de fx_nombre_resumido" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Creación de fx_nombre_resumido"><code>-- EJERCICIO 1. Función: fx_nombre_resumido
+-- Crear una función UDF que reciba un nombre y un apellido y devuelva la inicial del nombre, un punto, un espacio y el apellido, todo en mayúsculas. Ejemplo: M. RODRIGUEZ.
+-- Probar la función mediante una consulta sobre la tabla empleado.
+-- Mostrar pk_empleado, nombre resumido, nombre y apellido.
+-- Ordenar los resultados por apellido.
+
+DELIMITER $$
+
+CREATE FUNCTION fx_nombre_resumido(
+    nombre VARCHAR(25),
+    apellido VARCHAR(25)
+)
+RETURNS VARCHAR(28)
+DETERMINISTIC
+NO SQL
+BEGIN
+    RETURN UPPER(CONCAT(LEFT(nombre, 1), &#39;. &#39;, apellido));
+END$$
+
+DELIMITER ;</code></pre>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Comprobación de fx_nombre_resumido</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Comprobación de fx_nombre_resumido" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Comprobación de fx_nombre_resumido"><code>-- Prueba de funcionamiento de la función fx_nombre_resumido.
+
+SELECT
+    e.pk_empleado,
+    fx_nombre_resumido(e.nombre, e.apellido) AS nombre_resumido,
+    e.nombre,
+    e.apellido
+FROM empleado AS e
+ORDER BY e.apellido ASC;</code></pre>
+          </div>
+        </details>
+
+        <details class="exercise" id="ejercicio-2">
+          <summary>
+            <span class="exercise-number">2.</span>
+            <span><code>fx_bonos_mes</code> · Calcular los bonos del mes</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado</h3>
+            <p>Crea una función que reciba el mes, la fecha de nacimiento, la fecha de contratación y el sueldo. Suma 500 euros si el cumpleaños cae en ese mes y el 10 % del sueldo si coincide con el aniversario de contratación. Los bonos son acumulables.</p>
+            <p>Muestra el código, el nombre completo, el mes actual, el sueldo, las fechas de contratación y de nacimiento, y el bono. Ordena por bono de mayor a menor, guarda la consulta como <code>vista_bonos_del_mes</code> y comprueba su contenido.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Creación de fx_bonos_mes</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Creación de fx_bonos_mes" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Creación de fx_bonos_mes"><code>USE nomina5;
+
+-- EJERCICIO 2. Función: fx_bonos_mes
+-- Crear una función que reciba el mes, la fecha de nacimiento, la fecha de contratación y el sueldo del empleado.
+-- Bono por cumpleaños: 500 euros.
+-- Bono por aniversario de contratación: 10% del sueldo.
+-- Ambos bonos son acumulables.
+-- Mostrar código, nombre completo, mes actual, sueldo, fecha de contratación, fecha de nacimiento y bono.
+-- Ordenar por bono de forma descendente.
+-- Guardar la consulta como vista_bonos_del_mes.
+
+DROP FUNCTION IF EXISTS nomina5.fx_bonos_mes;
+DELIMITER %%
+
+/* Add or remove function parameters as needed. */
+CREATE FUNCTION nomina5.fx_bonos_mes(mes INTEGER,f_nac DATE, f_contrato DATE, sueldo DECIMAL(10,2))
+RETURNS DECIMAL(10,2)
+-- SQL SECURITY DEFINER
+DETERMINISTIC
+BEGIN
+    DECLARE bono DECIMAL(10,2) DEFAULT 0.00;
+    IF MONTH(f_nac) = mes THEN
+        SET bono = bono + 500;
+    END IF;
+    IF MONTH(f_contrato) = mes THEN
+        SET bono = bono + (sueldo*0.1);
+    END IF;
+    return bono;
+END%%
+
+DELIMITER ;</code></pre>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Comprobación de fx_bonos_mes</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Comprobación de fx_bonos_mes" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Comprobación de fx_bonos_mes"><code>-- Consulta de verificación de la función fx_bonos_mes.
+
+SELECT
+    e.pk_empleado,
+    CONCAT(e.nombre, &#39; &#39;, e.apellido) AS nombre_completo,
+    MONTH(CURDATE()) AS mes_actual,
+    e.sueldo,
+    e.fecha_contrato,
+    e.fecha_nacimiento,
+    fx_bonos_mes(
+        MONTH(CURDATE()),
+        e.fecha_nacimiento,
+        e.fecha_contrato,
+        e.sueldo
+    ) AS bono
+FROM empleado AS e
+ORDER BY bono DESC;</code></pre>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Creación de vista_bonos_del_mes</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Creación de vista_bonos_del_mes" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Creación de vista_bonos_del_mes"><code>-- Crear la vista vista_bonos_del_mes.
+
+CREATE OR REPLACE VIEW vista_bonos_del_mes AS
+SELECT
+    e.pk_empleado,
+    CONCAT(e.nombre, &#39; &#39;, e.apellido) AS nombre_completo,
+    MONTH(CURDATE()) AS mes_actual,
+    e.sueldo,
+    e.fecha_contrato,
+    e.fecha_nacimiento,
+    fx_bonos_mes(
+        MONTH(CURDATE()),
+        e.fecha_nacimiento,
+        e.fecha_contrato,
+        e.sueldo
+    ) AS bono
+FROM empleado AS e
+ORDER BY bono DESC;</code></pre>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Comprobación de vista_bonos_del_mes</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Comprobación de vista_bonos_del_mes" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Comprobación de vista_bonos_del_mes"><code>-- Comprobar el contenido de la vista.
+
+SELECT *
+FROM vista_bonos_del_mes
+ORDER BY bono DESC;</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench">
+            <h3 id="nota-workbench" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>Durante la creación de la función se produjeron errores 1064. En la ejecución que funcionó se quitaron las comillas de los identificadores, se colocó <code>DROP FUNCTION</code> antes de <code>DELIMITER %%</code> y se comentó <code>SQL SECURITY DEFINER</code>.</p>
+            <p>La causa exacta quedó sin identificar. Se conservó la estructura de la función y se verificó la vista con los 60 empleados.</p>
+            <details class="source-note">
+              <summary>Ver nota original de nomina5.sql</summary>
+              <pre><code>-- NOTA T&#201;CNICA: INCIDENCIA RESUELTA
+-- Durante la creaci&#243;n de la funci&#243;n se produjeron errores 1064 relacionados con la ejecuci&#243;n del c&#243;digo.
+-- Cambios realizados:
+-- 1. Eliminar las comillas de los identificadores.
+-- 2. Situar DROP FUNCTION antes de DELIMITER %%.
+-- 3. Comentar SQL SECURITY DEFINER.
+-- Se mantiene la estructura original explicada por Rita: BEGIN, DECLARE, IF...THEN, SET, END IF y RETURN.
+-- No se ha identificado la causa exacta del error.
+-- Funci&#243;n creada y verificada correctamente.
+-- Vista creada y verificada con los 60 empleados.
+-- Incidencia resuelta el 03/12/2026 con ayuda de C&#233;sar.</code></pre>
+            </details>
+          </section>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
+      <p>Curso SOC · Bases de Datos MySQL</p>
+      <p>Yolanda Fontanillas</p>
+    </div>
+  </footer>
+</body>
+</html>

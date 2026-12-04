@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Yolanda Fontanillas">
+  <title>MySQL — Programación de objetos y gestión de usuarios (UF05)</title>
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./estilos.css">
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+  <header class="site-header">
+    <nav aria-label="Navegación principal" class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <a class="brand" href="./index.html">SQL <span>·</span> Curso SOC</a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <li><a href="./index.html" aria-current="page">Inicio</a></li>
+        <li><a href="./funciones.html">Funciones UDF</a></li>
+        <li><a href="./stored_procedures.html">Procedimientos almacenados</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="flex-1">
+    <section class="hero">
+      <div class="shell py-14 sm:py-20">
+        <p class="eyebrow">Curso SOC · Bases de Datos MySQL · UF05</p>
+        <h1 class="mt-4 text-4xl font-bold tracking-tight sm:text-6xl">Programación de objetos y gestión de usuarios</h1>
+        <p class="mt-5 max-w-xl text-lg">3 ejercicios completados: dos funciones definidas por el usuario (UDF) con Nóminas y un procedimiento almacenado con Jardinería.</p>
+        <div class="mt-8">
+          <a class="download" href="./nomina5.sql" download>Descargar nomina5.sql</a>
+        </div>
+      </div>
+    </section>
+    <section class="shell py-10 sm:py-14" aria-labelledby="bloques">
+      <h2 id="bloques" class="mb-5 text-2xl font-bold tracking-tight">Bloques de ejercicios</h2>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <a class="card" href="./funciones.html">
+          <span class="badge badge-active">2 ejercicios</span>
+          <h3 class="mt-4 text-2xl font-bold">Funciones definidas por el usuario (UDF)</h3>
+          <p class="mt-2">Nombres resumidos y bonos mensuales en la base de datos <code>nomina5</code>.</p>
+          <span class="card-action">Ver ejercicios 1 y 2</span>
+        </a>
+        <a class="card" href="./stored_procedures.html">
+          <span class="badge badge-active">1 ejercicio</span>
+          <h3 class="mt-4 text-2xl font-bold">Procedimientos almacenados</h3>
+          <p class="mt-2">Filtra los clientes por límite de crédito en la base de datos <code>jardineria7</code>.</p>
+          <span class="card-action">Ver ejercicio 3</span>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
+      <p>Curso SOC · Bases de Datos MySQL</p>
+      <p>Yolanda Fontanillas</p>
+    </div>
+  </footer>
+</body>
+</html>

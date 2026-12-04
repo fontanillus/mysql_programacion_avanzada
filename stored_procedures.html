@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Yolanda Fontanillas">
+  <title>Procedimientos almacenados — MySQL UF05</title>
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./estilos.css">
+  <script src="./consultas.js" defer></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+  <header class="site-header">
+    <nav aria-label="Navegación principal" class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <a class="brand" href="./index.html">SQL <span>·</span> Curso SOC</a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <li><a href="./index.html">Inicio</a></li>
+        <li><a href="./funciones.html">Funciones UDF</a></li>
+        <li><a href="./stored_procedures.html" aria-current="page">Procedimientos almacenados</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="flex-1">
+    <section class="hero">
+      <div class="shell py-12 sm:py-16">
+        <a class="back-link" href="./index.html">Volver al índice</a>
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Procedimientos almacenados</h1>
+            <p class="mt-3 text-lg">Ejercicio 3 sobre la base de datos <code>jardineria7</code>.</p>
+          </div>
+          <a class="download" href="./jardineria7.sql" download>Descargar jardineria7.sql</a>
+        </div>
+      </div>
+    </section>
+    <section class="shell py-10 sm:py-14" aria-labelledby="ejercicios">
+      <h2 id="ejercicios" class="text-2xl font-bold tracking-tight">Ejercicios</h2>
+      <p class="mt-2 mb-5 text-slate-600">Abre el ejercicio para ver el enunciado y el código SQL.</p>
+      <p id="estado-copia" class="sr-only" role="status"></p>
+      <div class="grid gap-3">
+        <details class="exercise" id="ejercicio-3">
+          <summary>
+            <span class="exercise-number">3.</span>
+            <span><code>sp_mayor_limite_credito</code> · Filtrar clientes por límite de crédito</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado</h3>
+            <p>Crea un procedimiento almacenado que reciba un límite de crédito como parámetro de entrada (<code>IN lc</code>) y muestre los nombres de los clientes cuyo límite supere ese valor. Comprueba el procedimiento con un límite de 10000.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Creación de sp_mayor_limite_credito</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Creación de sp_mayor_limite_credito" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Creación de sp_mayor_limite_credito"><code>-- EJERCICIO 3. Stored Procedure: sp_mayor_limite_credito
+-- Crear un procedimiento almacenado que reciba como
+-- par&#225;metro de entrada (IN lc) un l&#237;mite de cr&#233;dito.
+-- Mostrar los nombres de los clientes cuyo l&#237;mite
+-- de cr&#233;dito sea superior al argumento lc.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_mayor_limite_credito(
+    IN lc DECIMAL(15,2)
+)
+BEGIN
+    SELECT
+        c.nombre_cliente
+    FROM cliente AS c
+    WHERE c.limite_credito &gt; lc;
+END%%
+
+DELIMITER ;</code></pre>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Comprobación de sp_mayor_limite_credito con CALL</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: Comprobación de sp_mayor_limite_credito con CALL" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Comprobación de sp_mayor_limite_credito con CALL"><code>-- Comprobar el funcionamiento del procedimiento.
+CALL sp_mayor_limite_credito(10000);</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench">
+            <h3 id="nota-workbench" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <details class="source-note">
+              <summary>Ver la incidencia con DELIMITER y su resolución</summary>
+              <pre><code>-- NOTA T&#201;CNICA:
+-- Error 1064 al ejecutar el bloque desde el script principal.
+-- Procedimiento creado correctamente desde una pesta&#241;a independiente:
+-- 1. Indicar la base de datos mediante USE jardineria7;
+-- 2. Utilizar DELIMITER %%.
+-- 3. Especificar la base de datos en CREATE PROCEDURE.
+-- 4. Ejecutar mediante Run Script sin seleccionar el c&#243;digo.
+-- No se ha identificado la causa exacta del error.</code></pre>
+            </details>
+          </section>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
+      <p>Curso SOC · Bases de Datos MySQL</p>
+      <p>Yolanda Fontanillas</p>
+    </div>
+  </footer>
+</body>
+</html>
