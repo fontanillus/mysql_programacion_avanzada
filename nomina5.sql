@@ -259,3 +259,90 @@ ORDER BY bono DESC;
 -- Función creada y verificada correctamente.
 -- Vista creada y verificada con los 60 empleados.
 -- Incidencia resuelta el 03/12/2026 con ayuda de César.
+
+USE nomina5; 
+
+-- ================================================================================================================================================================
+-- EJERCICIO 16. STORED PROCEDURES
+-- UF05 - Programación de objetos
+-- Bases de datos: nomina5 y jardineria5.
+-- Creación de procedimientos almacenados utilizando parámetros de entrada (IN) y salida (OUT), estructuras condicionales (IF, CASE), bucles (REPEAT, WHILE, LOOP),
+-- tablas permanentes y tablas temporales.
+-- =================================================================================================================================================================
+
+-- EJERCICIO 1. Stored Procedure: sp_empleados_departamento
+-- Utilizando la base de datos nomina5.
+-- Crear un procedimiento almacenado al cual se le envíe como parámetro de entrada el pk_departamento y que devuelva los empleados que trabajan en el mismo.
+-- Campos a devolver: pk_empleado, nombre_completo, fk_departamento y nombre del departamento.
+-- Si el departamento no existe, devolver el mensaje: 'El departamento no existe'.
+-- Si no hay empleados en el departamento, devolver el mensaje: 'El departamento no tiene empleados'.
+
+DELIMITER %%
+
+CREATE PROCEDURE nomina5.sp_empleados_departamento(
+    IN id_departamento INT
+)
+READS SQL DATA
+BEGIN
+    -- Comprobar si existe el departamento
+    IF NOT EXISTS (
+        SELECT 1
+        FROM departamento AS d
+        WHERE d.pk_departamento = id_departamento
+    ) THEN
+        SELECT 'El departamento no existe' AS mensaje;
+
+    -- Comprobar si el departamento tiene empleados
+    ELSEIF NOT EXISTS (
+        SELECT 1
+        FROM empleado AS e
+        WHERE e.fk_departamento = id_departamento
+    ) THEN
+        SELECT 'El departamento no tiene empleados' AS mensaje;
+
+    -- Si existe el departamento y tiene empleados
+    ELSE
+        SELECT
+            e.pk_empleado,
+            CONCAT(e.nombre, ' ', e.apellido) AS nombre_completo,
+            e.fk_departamento,
+            d.departamento AS nombre_departamento
+        FROM empleado AS e
+        INNER JOIN departamento AS d
+            ON e.fk_departamento = d.pk_departamento
+        WHERE e.fk_departamento = id_departamento;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- PRUEBA 1: Departamento existente con empleados.
+-- Resultado esperado: 10 empleados de Informática.
+CALL nomina5.sp_empleados_departamento(4);
+
+-- PRUEBA 2: Departamento inexistente.
+-- Resultado esperado: 'El departamento no existe'.
+CALL nomina5.sp_empleados_departamento(999);
+
+-- Consulta auxiliar para localizar departamentos sin empleados.
+SELECT
+    d.pk_departamento,
+    d.departamento
+FROM departamento AS d
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM empleado AS e
+    WHERE e.fk_departamento = d.pk_departamento
+);
+
+-- PRUEBA 3: Departamento existente sin empleados (Marketing).
+-- Resultado esperado: 'El departamento no tiene empleados'.
+CALL nomina5.sp_empleados_departamento(7);
+
+-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- La ejecución con END%% produjo un error. Se sustituyó END%% por END; y el procedimiento se creó correctamente.
+-- Se verificaron las tres condiciones mediante CALL y todas devolvieron los resultados esperados.
+-- Esta solución funciona en nuestro entorno de trabajo.
+
+

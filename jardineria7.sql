@@ -1145,3 +1145,527 @@ CALL sp_mayor_limite_credito(10000);
 -- 3. Especificar la base de datos en CREATE PROCEDURE.
 -- 4. Ejecutar mediante Run Script sin seleccionar el código.
 -- No se ha identificado la causa exacta del error.
+
+USE jardineria7;
+
+-- =======================================================================================================================================================
+-- EJERCICIO 16. STORED PROCEDURES
+-- UF05 - Programación de objetos.
+-- Base de datos: jardineria7.
+-- Ejercicios del 2 al 6.
+-- Creación de procedimientos almacenados con parámetros de entrada (IN) y salida (OUT).
+-- Estructuras condicionales: IF, ELSEIF, ELSE y CASE.
+-- Estructuras repetitivas: REPEAT, WHILE y LOOP.
+-- Creación y gestión de tablas permanentes y temporales.
+-- Comprobación de resultados mediante CALL.
+-- =======================================================================================================================================================
+
+-- EJERCICIO 2. Stored Procedure: sp_clasificar_stock_producto
+-- Utilizando la base de datos jardineria7.
+-- Crear un procedimiento almacenado que reciba como parámetro de entrada (IN) codigo_producto y devuelva mediante un parámetro de salida (OUT) estado_stock
+-- Condiciones:
+-- Stock <= 0: 'Sin stock'.
+-- Stock entre 1 y 15: 'Stock bajo'.
+-- Stock > 15: 'Stock disponible'.
+-- Si el producto no existe: 'Producto no encontrado'.
+-- Utilizar IF / ELSEIF / ELSE.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_clasificar_stock_producto(
+    IN codigo_producto VARCHAR(15),
+    OUT estado_stock VARCHAR(30)
+)
+READS SQL DATA
+BEGIN
+    DECLARE cantidad_stock INT;
+
+    SELECT p.cantidad_en_stock INTO cantidad_stock
+    FROM producto AS p
+    WHERE p.pk_producto = codigo_producto;
+
+    IF cantidad_stock IS NULL THEN
+        SET estado_stock = 'Producto no encontrado';
+
+    ELSEIF cantidad_stock <= 0 THEN
+        SET estado_stock = 'Sin stock';
+
+    ELSEIF cantidad_stock BETWEEN 1 AND 15 THEN
+        SET estado_stock = 'Stock bajo';
+
+    ELSE
+        SET estado_stock = 'Stock disponible';
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- COMPROBACIÓN DE RESULTADOS
+
+-- Consultar los productos y sus cantidades de stock
+-- para localizar ejemplos de las diferentes condiciones.
+
+SELECT
+    p.pk_producto,
+    p.nombre,
+    p.cantidad_en_stock
+FROM producto AS p
+ORDER BY p.cantidad_en_stock ASC;
+
+-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- Se utiliza END; en lugar de END%%.
+-- El procedimiento se ha creado correctamente con esta configuración en nuestro entorno de trabajo.
+-- La sintaxis habitual con DELIMITER %% es END%%.
+
+-- NOTA SOBRE LAS VARIABLES:
+-- DECLARE crea una variable local.
+-- SELECT INTO almacena el resultado de una consulta.
+-- SET asigna un valor al parámetro de salida OUT.
+-- La variable de sesión @ permitirá recuperar el resultado al ejecutar CALL.
+
+-- NOTA EXPLICATIVA SOBRE EL USO DE IS NULL:
+-- Si SELECT INTO no encuentra el producto, la variable local cantidad_stock conserva su valor NULL.
+-- Esto permite detectar que el producto no existe, siempre que cantidad_en_stock no admita valores NULL.
+-- MySQL puede generar una advertencia al no encontrar filas.
+
+-- COMPROBACIÓN 1: Producto sin stock (0 unidades)
+CALL jardineria7.sp_clasificar_stock_producto('OR-214', @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACIÓN 2: Stock bajo (1 unidad)
+CALL jardineria7.sp_clasificar_stock_producto('OR-233', @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACIÓN 3: Stock bajo (límite de 15 unidades)
+CALL jardineria7.sp_clasificar_stock_producto('11679', @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACIÓN 4: Stock disponible (25 unidades)
+CALL jardineria7.sp_clasificar_stock_producto('OR-001', @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACIÓN 5: Producto no encontrado
+CALL jardineria7.sp_clasificar_stock_producto('INEXISTENTE', @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- RESULTADOS VERIFICADOS:
+-- OR-214: Sin stock.
+-- OR-233: Stock bajo.
+-- 11679: Stock bajo (límite incluido).
+-- OR-001: Stock disponible.
+-- INEXISTENTE: Producto no encontrado.
+-- Las cinco comprobaciones han devuelto los resultados esperados.
+
+-- EJERCICIO 3. Stored Procedure: sp_evaluar_cliente_pagos
+-- Base de datos: jardineria7.
+-- Crear un procedimiento almacenado que reciba como parámetro de entrada el código de un cliente.
+--
+-- Mostrar:
+-- Nombre del cliente.
+-- Importe total acumulado de sus pagos.
+-- Categoría del cliente según el importe acumulado.
+--
+-- Utilizar CASE para establecer las siguientes categorías:
+--
+-- Menos de 1000 €: 'Cliente inicial'.
+-- Entre 1000 y 10000 € (ambos incluidos): 'Cliente habitual'.
+-- Más de 10000 €: 'Cliente VIP'.
+--
+-- Si el cliente no tiene pagos, utilizar COALESCE para que el importe acumulado sea 0.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_evaluar_cliente_pagos(
+    IN codigo_cliente INT
+)
+READS SQL DATA
+BEGIN
+    SELECT
+        c.nombre_cliente,
+        COALESCE(SUM(p.total), 0) AS total_pagos,
+        CASE
+            WHEN COALESCE(SUM(p.total), 0) < 1000
+                THEN 'Cliente inicial'
+            WHEN COALESCE(SUM(p.total), 0) BETWEEN 1000 AND 10000
+                THEN 'Cliente habitual'
+            ELSE 'Cliente VIP'
+        END AS categoria_cliente
+    FROM cliente AS c
+    LEFT JOIN pago AS p
+        ON c.pk_cliente = p.fk_cliente
+    WHERE c.pk_cliente = codigo_cliente
+    GROUP BY c.pk_cliente, c.nombre_cliente;
+END;
+
+DELIMITER ;
+
+-- COMPROBACIÓN PREVIA: localizar clientes según sus pagos acumulados.
+
+SELECT
+    c.pk_cliente,
+    c.nombre_cliente,
+    COALESCE(SUM(p.total), 0) AS total_pagos
+FROM cliente AS c
+LEFT JOIN pago AS p
+    ON c.pk_cliente = p.fk_cliente
+GROUP BY c.pk_cliente, c.nombre_cliente
+ORDER BY total_pagos ASC;
+
+-- COMPROBACIÓN 1: Cliente sin pagos (0 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(20);
+
+-- COMPROBACIÓN 2: Cliente inicial (232 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(19);
+
+-- COMPROBACIÓN 3: Cliente habitual (4000 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(1);
+
+-- COMPROBACIÓN 4: Cliente VIP (81849 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(4);
+
+-- NOTA SOBRE END:
+-- END AS categoria_cliente cierra la expresión CASE y asigna un alias a la columna calculada.
+-- END; cierra el bloque BEGIN del procedimiento.
+-- No utilizamos END IF porque no hay una estructura IF.
+-- No utilizamos END CASE porque CASE es una expresión dentro del SELECT.
+
+-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- Se utiliza END; en lugar de END%%.
+-- El procedimiento se ha creado correctamente
+-- con esta configuración en nuestro entorno de trabajo.
+-- La sintaxis habitual con DELIMITER %% es END%%.
+
+-- NOTAS SOBRE EL PROCEDIMIENTO:
+-- IN recibe el código del cliente.
+-- LEFT JOIN incluye clientes que no tienen pagos.
+-- SUM calcula el importe acumulado de los pagos.
+-- COALESCE sustituye NULL por 0.
+-- WHERE filtra por el código del cliente recibido.
+-- GROUP BY agrupa los pagos del cliente.
+-- CASE clasifica al cliente según el importe acumulado.
+-- No necesitamos OUT ni variables de sesión @, porque SELECT devuelve directamente los resultados.
+
+-- RESULTADOS VERIFICADOS:
+-- Las cuatro comprobaciones han devuelto
+-- los resultados esperados correctamente.
+
+-- EJERCICIO 4. Stored Procedure: sp_generar_fechas_sin_pedidos
+-- Base de datos: jardineria7.
+-- (REPEAT, tabla permanente y TEMPORARY TABLE)
+-- Crear un procedimiento almacenado que reciba como parámetro de entrada un año.
+--
+-- Crear una tabla permanente llamada calendario_fechas, con una columna fecha de tipo DATE y clave primaria.
+-- La tabla debe conservar las fechas de años anteriores.
+--
+-- Comprobar si existen pedidos en el año indicado.
+--
+-- Si existen pedidos:
+-- 1. Generar todas las fechas del año, desde el 1 de enero
+--    hasta el 31 de diciembre, utilizando un bucle REPEAT.
+-- 2. Utilizar INSERT IGNORE para evitar fechas duplicadas.
+-- 3. Crear o reemplazar una tabla temporal llamada
+--    fechas_sin_pedidos.
+-- 4. Almacenar las fechas del año en las que no hubo pedidos.
+-- 5. Incluir el día de la semana en español y en minúsculas.
+-- 6. Mostrar los resultados ordenados por fecha.
+--
+-- Si no existen pedidos en el año indicado, mostrar un mensaje informativo.
+
+-- Crear la tabla si todavía no existe.
+    -- Conserva las fechas de los años anteriores.
+    CREATE TABLE IF NOT EXISTS calendario_fechas (
+        fecha DATE PRIMARY KEY
+    );
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_generar_fechas_sin_pedidos(
+    IN anio INT
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE fecha_inicio DATE;
+    DECLARE fecha_fin DATE;
+
+    SET fecha_inicio = MAKEDATE(anio, 1);
+    SET fecha_fin = CONCAT(anio, '-12-31');
+
+    -- Comprobar si existen pedidos en el año indicado.
+    IF EXISTS (
+        SELECT 1
+        FROM pedido AS p
+        WHERE YEAR(p.fecha_pedido) = anio
+    ) THEN
+        -- Insertar todas las fechas del año.
+        REPEAT
+            INSERT IGNORE INTO calendario_fechas (fecha)
+            VALUES (fecha_inicio);
+
+            SET fecha_inicio = DATE_ADD(fecha_inicio, INTERVAL 1 DAY);
+
+        UNTIL fecha_inicio > fecha_fin
+        END REPEAT;
+                -- Eliminar la tabla temporal si ya existe.
+        DROP TEMPORARY TABLE IF EXISTS fechas_sin_pedidos;
+
+        -- Configurar los nombres de los días en español.
+        SET lc_time_names = 'es_ES';
+
+        -- Crear la tabla temporal con las fechas sin pedidos.
+        CREATE TEMPORARY TABLE fechas_sin_pedidos AS
+        SELECT
+            cf.fecha,
+            LOWER(DAYNAME(cf.fecha)) AS dia_semana
+        FROM calendario_fechas AS cf
+        WHERE YEAR(cf.fecha) = anio
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pedido AS p
+                WHERE p.fecha_pedido = cf.fecha
+            );
+
+        -- Mostrar los resultados ordenados por fecha.
+        SELECT
+            f.fecha,
+            f.dia_semana
+        FROM fechas_sin_pedidos AS f
+        ORDER BY f.fecha ASC;
+
+    ELSE
+        SELECT 'No existen pedidos en el año indicado' AS mensaje;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- COMPROBACIÓN PREVIA:
+-- Consultar los años en los que existen pedidos.
+SELECT
+    YEAR(p.fecha_pedido) AS anio,
+    COUNT(*) AS total_pedidos
+FROM pedido AS p
+GROUP BY YEAR(p.fecha_pedido)
+ORDER BY anio ASC;
+
+-- COMPROBACIÓN 1: Año con pedidos y bisiesto (366 días).
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2008);
+
+-- COMPROBACIÓN 2: Repetir el mismo año.
+-- Verificar que no se duplican las fechas.
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2008);
+
+-- COMPROBACIÓN 3: Añadir otro año (365 días).
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2009);
+
+-- COMPROBACIÓN 4: Año sin pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2026);
+
+-- COMPROBACIÓN 5: Verificar el calendario permanente.
+SELECT
+    YEAR(cf.fecha) AS anio,
+    COUNT(*) AS total_dias
+FROM calendario_fechas AS cf
+GROUP BY YEAR(cf.fecha)
+ORDER BY anio ASC;
+
+-- NOTA SOBRE REPEAT:
+-- Ejecuta las instrucciones al menos una vez.
+-- Comprueba la condición al final del bucle.
+-- UNTIL indica cuándo debe finalizar.
+-- INSERT IGNORE evita insertar fechas duplicadas.
+-- DATE_ADD incrementa la fecha un día en cada iteración.
+
+
+-- EJERCICO 5: Generación de calendario con bucle WHILE 
+-- Rehacer el procedimiento del ejercicio anterior usando un bucle WHILE ... DO ... END 
+-- WHILE en lugar de REPEAT, manteniendo exactamente el resto de la lógica (comprobación de pedidos del año, tabla permanente calendario_fechas sin duplicados, tabla temporal 
+-- fechas_sin_pedidos con los campos fecha y  dia_semana y mensaje si no hay pedidos). 
+-- Nombra el procedimiento sp_generar_fechas_sin_pedidos_while.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_generar_fechas_sin_pedidos_while(
+    IN anio INT
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE fecha_inicio DATE;
+    DECLARE fecha_fin DATE;
+
+    SET fecha_inicio = MAKEDATE(anio, 1);
+    SET fecha_fin = CONCAT(anio, '-12-31');
+
+    -- Comprobar si existen pedidos en el año indicado.
+    IF EXISTS (
+        SELECT 1
+        FROM pedido AS p
+        WHERE YEAR(p.fecha_pedido) = anio
+    ) THEN
+
+        -- Generar todas las fechas mediante WHILE.
+        WHILE fecha_inicio <= fecha_fin DO
+
+            INSERT IGNORE INTO calendario_fechas (fecha)
+            VALUES (fecha_inicio);
+
+            SET fecha_inicio = DATE_ADD(fecha_inicio, INTERVAL 1 DAY);
+
+        END WHILE;
+
+        -- Eliminar la tabla temporal si ya existe.
+        DROP TEMPORARY TABLE IF EXISTS fechas_sin_pedidos;
+
+        -- Configurar los nombres de los días en español.
+        SET lc_time_names = 'es_ES';
+
+        -- Crear la tabla temporal con las fechas sin pedidos.
+        CREATE TEMPORARY TABLE fechas_sin_pedidos AS
+        SELECT
+            cf.fecha,
+            LOWER(DAYNAME(cf.fecha)) AS dia_semana
+        FROM calendario_fechas AS cf
+        WHERE YEAR(cf.fecha) = anio
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pedido AS p
+                WHERE p.fecha_pedido = cf.fecha
+            );
+
+        -- Mostrar los resultados ordenados por fecha.
+        SELECT
+            f.fecha,
+            f.dia_semana
+        FROM fechas_sin_pedidos AS f
+        ORDER BY f.fecha ASC;
+
+    ELSE
+        SELECT 'No existen pedidos en el año indicado' AS mensaje;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- NOTA SOBRE DELIMITER:
+-- La sintaxis convencional con DELIMITER %% requiere
+-- cerrar el procedimiento con END%%.
+-- En nuestra versión de MySQL Workbench, la ejecución
+-- realizada con END; ha funcionado correctamente.
+-- Mantenemos este formato en nuestros ejercicios.
+
+-- PRUEBA 1: Año 2007 con pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_while(2007);
+
+-- PRUEBA 2: Comprobar que no se duplican las fechas.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_while(2007);
+
+-- PRUEBA 3: Año sin pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_while(2026);
+
+-- PRUEBA 4: Comprobar la tabla permanente.
+SELECT
+    YEAR(cf.fecha) AS anio,
+    COUNT(*) AS total_dias
+FROM calendario_fechas AS cf
+GROUP BY YEAR(cf.fecha)
+ORDER BY anio ASC;
+
+-- RESULTADOS VERIFICADOS:
+-- El bucle WHILE genera correctamente las fechas.
+-- Año 2007: 365 días, 359 sin pedidos.
+-- Se conservan las fechas de los años anteriores.
+-- No se duplican las fechas.
+-- Total calendario permanente: 1096 fechas.
+-- No se incorporan fechas del año 2026.
+
+-- EJERCICIO 6: Generación de calendario con bucle LOOP.
+-- Rehacer el procedimiento del ejercicio anterior utilizando LOOP y LEAVE, manteniendo el resto de la lógica.
+-- Utilizar una etiqueta para identificar el bucle.
+-- Salir del bucle cuando la fecha supere el 31 de diciembre.
+-- Nombrar el procedimiento: sp_generar_fechas_sin_pedidos_loop.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_generar_fechas_sin_pedidos_loop(
+    IN anio INT
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE fecha_inicio DATE;
+    DECLARE fecha_fin DATE;
+
+    SET fecha_inicio = MAKEDATE(anio, 1);
+    SET fecha_fin = CONCAT(anio, '-12-31');
+
+    -- Comprobar si existen pedidos en el año indicado.
+    IF EXISTS (
+        SELECT 1
+        FROM pedido AS p
+        WHERE YEAR(p.fecha_pedido) = anio
+    ) THEN
+        -- Generar todas las fechas mediante LOOP.
+        generar_fechas: LOOP
+
+            -- Salir del bucle al superar el 31 de diciembre.
+            IF fecha_inicio > fecha_fin THEN
+                LEAVE generar_fechas;
+            END IF;
+
+            INSERT IGNORE INTO calendario_fechas (fecha)
+            VALUES (fecha_inicio);
+
+            SET fecha_inicio = DATE_ADD(fecha_inicio, INTERVAL 1 DAY);
+
+        END LOOP generar_fechas;
+        -- Eliminar la tabla temporal si ya existe.
+        DROP TEMPORARY TABLE IF EXISTS fechas_sin_pedidos;
+
+        -- Configurar los nombres de los días en español.
+        SET lc_time_names = 'es_ES';
+
+        -- Crear la tabla temporal con las fechas sin pedidos.
+        CREATE TEMPORARY TABLE fechas_sin_pedidos AS
+        SELECT
+            cf.fecha,
+            LOWER(DAYNAME(cf.fecha)) AS dia_semana
+        FROM calendario_fechas AS cf
+        WHERE YEAR(cf.fecha) = anio
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pedido AS p
+                WHERE p.fecha_pedido = cf.fecha
+            );
+
+        -- Mostrar los resultados ordenados por fecha.
+        SELECT
+            f.fecha,
+            f.dia_semana
+        FROM fechas_sin_pedidos AS f
+        ORDER BY f.fecha ASC;
+
+    ELSE
+        SELECT 'No existen pedidos en el año indicado' AS mensaje;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- PRUEBA 1: Año 2006 con pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_loop(2006);
+
+-- PRUEBA 2: Comprobar que no se duplican las fechas.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_loop(2006);
+
+-- PRUEBA 3: Año sin pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_loop(2026);
+
+-- PRUEBA 4: Comprobar la tabla permanente.
+SELECT
+    YEAR(cf.fecha) AS anio,
+    COUNT(*) AS total_dias
+FROM calendario_fechas AS cf
+GROUP BY YEAR(cf.fecha)
+ORDER BY anio ASC;

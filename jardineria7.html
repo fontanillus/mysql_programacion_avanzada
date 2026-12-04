@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Yolanda Fontanillas">
+  <title>Procedimientos almacenados, condicionales y bucles — Jardinería — MySQL UF05</title>
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./estilos.css">
+  <script src="./consultas.js" defer></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+  <header class="site-header">
+    <nav aria-label="Navegación principal" class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <a class="brand" href="./index.html">SQL <span>·</span> Curso SOC</a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <li><a href="./index.html">Inicio</a></li>
+        <li><a href="./funciones.html">Funciones UDF</a></li>
+        <li><a href="./stored_procedures.html">Procedimientos almacenados</a></li>
+        <li><a href="./nomina5.html">Nóminas · Ejercicio 16</a></li>
+        <li><a href="./jardineria7.html" aria-current="page">Jardinería · Ejercicio 16</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="flex-1">
+    <section class="hero">
+      <div class="shell py-12 sm:py-16">
+        <a class="back-link" href="./index.html">Volver al índice</a>
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Procedimientos almacenados, condicionales y bucles — Jardinería</h1>
+            <p class="mt-3 text-lg">Ejercicios 2 al 6 del bloque 16 sobre la base de datos <code>jardineria7</code>.</p>
+          </div>
+          <a class="download" href="./jardineria7.sql" download>Descargar jardineria7.sql</a>
+        </div>
+      </div>
+    </section>
+    <section class="shell py-10 sm:py-14" aria-labelledby="ejercicios">
+      <h2 id="ejercicios" class="text-2xl font-bold tracking-tight">Ejercicios</h2>
+      <p class="mt-2 mb-5 text-slate-600">Abre cada ejercicio para consultar el enunciado, el código, las pruebas y las anotaciones originales. Los resultados indicados son los documentados en el archivo SQL.</p>
+      <p class="mt-2 mb-5 text-slate-600">Se conserva el cierre <code>END;</code> documentado en el entorno de MySQL Workbench de clase. Con <code>DELIMITER %%</code>, la sintaxis convencional para cerrar el procedimiento es <code>END%%</code>.</p>
+      <p id="estado-copia" class="sr-only" role="status"></p>
+      <div class="grid gap-3">
+        <details class="exercise" id="ejercicio-2">
+          <summary>
+            <span class="exercise-number">2.</span>
+            <span><code>sp_clasificar_stock_producto</code> · Clasificar el stock de un producto</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado original</h3>
+            <p>EJERCICIO 2. Stored Procedure: sp_clasificar_stock_producto<br>Utilizando la base de datos jardineria7.<br>Crear un procedimiento almacenado que reciba como par&#225;metro de entrada (IN) codigo_producto y devuelva mediante un par&#225;metro de salida (OUT) estado_stock<br>Condiciones:<br>Stock &lt;= 0: &#39;Sin stock&#39;.<br>Stock entre 1 y 15: &#39;Stock bajo&#39;.<br>Stock &gt; 15: &#39;Stock disponible&#39;.<br>Si el producto no existe: &#39;Producto no encontrado&#39;.<br>Utilizar IF / ELSEIF / ELSE.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Código, pruebas y anotaciones originales</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: sp_clasificar_stock_producto" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL de sp_clasificar_stock_producto"><code>-- EJERCICIO 2. Stored Procedure: sp_clasificar_stock_producto
+-- Utilizando la base de datos jardineria7.
+-- Crear un procedimiento almacenado que reciba como par&#225;metro de entrada (IN) codigo_producto y devuelva mediante un par&#225;metro de salida (OUT) estado_stock
+-- Condiciones:
+-- Stock &lt;= 0: &#39;Sin stock&#39;.
+-- Stock entre 1 y 15: &#39;Stock bajo&#39;.
+-- Stock &gt; 15: &#39;Stock disponible&#39;.
+-- Si el producto no existe: &#39;Producto no encontrado&#39;.
+-- Utilizar IF / ELSEIF / ELSE.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_clasificar_stock_producto(
+    IN codigo_producto VARCHAR(15),
+    OUT estado_stock VARCHAR(30)
+)
+READS SQL DATA
+BEGIN
+    DECLARE cantidad_stock INT;
+
+    SELECT p.cantidad_en_stock INTO cantidad_stock
+    FROM producto AS p
+    WHERE p.pk_producto = codigo_producto;
+
+    IF cantidad_stock IS NULL THEN
+        SET estado_stock = &#39;Producto no encontrado&#39;;
+
+    ELSEIF cantidad_stock &lt;= 0 THEN
+        SET estado_stock = &#39;Sin stock&#39;;
+
+    ELSEIF cantidad_stock BETWEEN 1 AND 15 THEN
+        SET estado_stock = &#39;Stock bajo&#39;;
+
+    ELSE
+        SET estado_stock = &#39;Stock disponible&#39;;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- COMPROBACI&#211;N DE RESULTADOS
+
+-- Consultar los productos y sus cantidades de stock
+-- para localizar ejemplos de las diferentes condiciones.
+
+SELECT
+    p.pk_producto,
+    p.nombre,
+    p.cantidad_en_stock
+FROM producto AS p
+ORDER BY p.cantidad_en_stock ASC;
+
+-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- Se utiliza END; en lugar de END%%.
+-- El procedimiento se ha creado correctamente con esta configuraci&#243;n en nuestro entorno de trabajo.
+-- La sintaxis habitual con DELIMITER %% es END%%.
+
+-- NOTA SOBRE LAS VARIABLES:
+-- DECLARE crea una variable local.
+-- SELECT INTO almacena el resultado de una consulta.
+-- SET asigna un valor al par&#225;metro de salida OUT.
+-- La variable de sesi&#243;n @ permitir&#225; recuperar el resultado al ejecutar CALL.
+
+-- NOTA EXPLICATIVA SOBRE EL USO DE IS NULL:
+-- Si SELECT INTO no encuentra el producto, la variable local cantidad_stock conserva su valor NULL.
+-- Esto permite detectar que el producto no existe, siempre que cantidad_en_stock no admita valores NULL.
+-- MySQL puede generar una advertencia al no encontrar filas.
+
+-- COMPROBACI&#211;N 1: Producto sin stock (0 unidades)
+CALL jardineria7.sp_clasificar_stock_producto(&#39;OR-214&#39;, @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACI&#211;N 2: Stock bajo (1 unidad)
+CALL jardineria7.sp_clasificar_stock_producto(&#39;OR-233&#39;, @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACI&#211;N 3: Stock bajo (l&#237;mite de 15 unidades)
+CALL jardineria7.sp_clasificar_stock_producto(&#39;11679&#39;, @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACI&#211;N 4: Stock disponible (25 unidades)
+CALL jardineria7.sp_clasificar_stock_producto(&#39;OR-001&#39;, @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- COMPROBACI&#211;N 5: Producto no encontrado
+CALL jardineria7.sp_clasificar_stock_producto(&#39;INEXISTENTE&#39;, @estado_stock);
+SELECT @estado_stock AS estado_stock;
+
+-- RESULTADOS VERIFICADOS:
+-- OR-214: Sin stock.
+-- OR-233: Stock bajo.
+-- 11679: Stock bajo (l&#237;mite incluido).
+-- OR-001: Stock disponible.
+-- INEXISTENTE: Producto no encontrado.
+-- Las cinco comprobaciones han devuelto los resultados esperados.</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench-2">
+            <h3 id="nota-workbench-2" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>El procedimiento se creó correctamente en el entorno de trabajo utilizando <code>END;</code>. La sintaxis habitual con <code>DELIMITER %%</code> es <code>END%%</code>.</p>
+            <details class="source-note">
+              <summary>Ver nota original</summary>
+              <pre><code>-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- Se utiliza END; en lugar de END%%.
+-- El procedimiento se ha creado correctamente con esta configuración en nuestro entorno de trabajo.
+-- La sintaxis habitual con DELIMITER %% es END%%.</code></pre>
+            </details>
+          </section>
+        </details>
+        <details class="exercise" id="ejercicio-3">
+          <summary>
+            <span class="exercise-number">3.</span>
+            <span><code>sp_evaluar_cliente_pagos</code> · Evaluar los pagos de un cliente</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado original</h3>
+            <p>EJERCICIO 3. Stored Procedure: sp_evaluar_cliente_pagos<br>Base de datos: jardineria7.<br>Crear un procedimiento almacenado que reciba como par&#225;metro de entrada el c&#243;digo de un cliente.<br><br>Mostrar:<br>Nombre del cliente.<br>Importe total acumulado de sus pagos.<br>Categor&#237;a del cliente seg&#250;n el importe acumulado.<br><br>Utilizar CASE para establecer las siguientes categor&#237;as:<br><br>Menos de 1000 €: &#39;Cliente inicial&#39;.<br>Entre 1000 y 10000 € (ambos incluidos): &#39;Cliente habitual&#39;.<br>M&#225;s de 10000 €: &#39;Cliente VIP&#39;.<br><br>Si el cliente no tiene pagos, utilizar COALESCE para que el importe acumulado sea 0.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Código, pruebas y anotaciones originales</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: sp_evaluar_cliente_pagos" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL de sp_evaluar_cliente_pagos"><code>-- EJERCICIO 3. Stored Procedure: sp_evaluar_cliente_pagos
+-- Base de datos: jardineria7.
+-- Crear un procedimiento almacenado que reciba como par&#225;metro de entrada el c&#243;digo de un cliente.
+--
+-- Mostrar:
+-- Nombre del cliente.
+-- Importe total acumulado de sus pagos.
+-- Categor&#237;a del cliente seg&#250;n el importe acumulado.
+--
+-- Utilizar CASE para establecer las siguientes categor&#237;as:
+--
+-- Menos de 1000 €: &#39;Cliente inicial&#39;.
+-- Entre 1000 y 10000 € (ambos incluidos): &#39;Cliente habitual&#39;.
+-- M&#225;s de 10000 €: &#39;Cliente VIP&#39;.
+--
+-- Si el cliente no tiene pagos, utilizar COALESCE para que el importe acumulado sea 0.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_evaluar_cliente_pagos(
+    IN codigo_cliente INT
+)
+READS SQL DATA
+BEGIN
+    SELECT
+        c.nombre_cliente,
+        COALESCE(SUM(p.total), 0) AS total_pagos,
+        CASE
+            WHEN COALESCE(SUM(p.total), 0) &lt; 1000
+                THEN &#39;Cliente inicial&#39;
+            WHEN COALESCE(SUM(p.total), 0) BETWEEN 1000 AND 10000
+                THEN &#39;Cliente habitual&#39;
+            ELSE &#39;Cliente VIP&#39;
+        END AS categoria_cliente
+    FROM cliente AS c
+    LEFT JOIN pago AS p
+        ON c.pk_cliente = p.fk_cliente
+    WHERE c.pk_cliente = codigo_cliente
+    GROUP BY c.pk_cliente, c.nombre_cliente;
+END;
+
+DELIMITER ;
+
+-- COMPROBACI&#211;N PREVIA: localizar clientes seg&#250;n sus pagos acumulados.
+
+SELECT
+    c.pk_cliente,
+    c.nombre_cliente,
+    COALESCE(SUM(p.total), 0) AS total_pagos
+FROM cliente AS c
+LEFT JOIN pago AS p
+    ON c.pk_cliente = p.fk_cliente
+GROUP BY c.pk_cliente, c.nombre_cliente
+ORDER BY total_pagos ASC;
+
+-- COMPROBACI&#211;N 1: Cliente sin pagos (0 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(20);
+
+-- COMPROBACI&#211;N 2: Cliente inicial (232 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(19);
+
+-- COMPROBACI&#211;N 3: Cliente habitual (4000 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(1);
+
+-- COMPROBACI&#211;N 4: Cliente VIP (81849 €)
+CALL jardineria7.sp_evaluar_cliente_pagos(4);
+
+-- NOTA SOBRE END:
+-- END AS categoria_cliente cierra la expresi&#243;n CASE y asigna un alias a la columna calculada.
+-- END; cierra el bloque BEGIN del procedimiento.
+-- No utilizamos END IF porque no hay una estructura IF.
+-- No utilizamos END CASE porque CASE es una expresi&#243;n dentro del SELECT.
+
+-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- Se utiliza END; en lugar de END%%.
+-- El procedimiento se ha creado correctamente
+-- con esta configuraci&#243;n en nuestro entorno de trabajo.
+-- La sintaxis habitual con DELIMITER %% es END%%.
+
+-- NOTAS SOBRE EL PROCEDIMIENTO:
+-- IN recibe el c&#243;digo del cliente.
+-- LEFT JOIN incluye clientes que no tienen pagos.
+-- SUM calcula el importe acumulado de los pagos.
+-- COALESCE sustituye NULL por 0.
+-- WHERE filtra por el c&#243;digo del cliente recibido.
+-- GROUP BY agrupa los pagos del cliente.
+-- CASE clasifica al cliente seg&#250;n el importe acumulado.
+-- No necesitamos OUT ni variables de sesi&#243;n @, porque SELECT devuelve directamente los resultados.
+
+-- RESULTADOS VERIFICADOS:
+-- Las cuatro comprobaciones han devuelto
+-- los resultados esperados correctamente.</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench-3">
+            <h3 id="nota-workbench-3" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>El procedimiento se creó correctamente en el entorno de trabajo utilizando <code>END;</code>, aunque la sintaxis habitual con <code>DELIMITER %%</code> es <code>END%%</code>. En el <code>SELECT</code>, <code>END AS categoria_cliente</code> cierra la expresión <code>CASE</code>.</p>
+            <details class="source-note">
+              <summary>Ver nota original</summary>
+              <pre><code>-- NOTA SOBRE END:
+-- END AS categoria_cliente cierra la expresión CASE y asigna un alias a la columna calculada.
+-- END; cierra el bloque BEGIN del procedimiento.
+-- No utilizamos END IF porque no hay una estructura IF.
+-- No utilizamos END CASE porque CASE es una expresión dentro del SELECT.
+
+-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- Se utiliza END; en lugar de END%%.
+-- El procedimiento se ha creado correctamente
+-- con esta configuración en nuestro entorno de trabajo.
+-- La sintaxis habitual con DELIMITER %% es END%%.</code></pre>
+            </details>
+          </section>
+        </details>
+        <details class="exercise" id="ejercicio-4">
+          <summary>
+            <span class="exercise-number">4.</span>
+            <span><code>sp_generar_fechas_sin_pedidos</code> · Fechas sin pedidos · REPEAT</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado original</h3>
+            <p>EJERCICIO 4. Stored Procedure: sp_generar_fechas_sin_pedidos<br>Base de datos: jardineria7.<br>(REPEAT, tabla permanente y TEMPORARY TABLE)<br>Crear un procedimiento almacenado que reciba como par&#225;metro de entrada un a&#241;o.<br><br>Crear una tabla permanente llamada calendario_fechas, con una columna fecha de tipo DATE y clave primaria.<br>La tabla debe conservar las fechas de a&#241;os anteriores.<br><br>Comprobar si existen pedidos en el a&#241;o indicado.<br><br>Si existen pedidos:<br>1. Generar todas las fechas del a&#241;o, desde el 1 de enero<br>   hasta el 31 de diciembre, utilizando un bucle REPEAT.<br>2. Utilizar INSERT IGNORE para evitar fechas duplicadas.<br>3. Crear o reemplazar una tabla temporal llamada<br>   fechas_sin_pedidos.<br>4. Almacenar las fechas del a&#241;o en las que no hubo pedidos.<br>5. Incluir el d&#237;a de la semana en espa&#241;ol y en min&#250;sculas.<br>6. Mostrar los resultados ordenados por fecha.<br><br>Si no existen pedidos en el a&#241;o indicado, mostrar un mensaje informativo.</p>
+            <p>El archivo no recoge resultados num&#233;ricos verificados para estas pruebas.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Código, pruebas y anotaciones originales</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: sp_generar_fechas_sin_pedidos" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL de sp_generar_fechas_sin_pedidos"><code>-- EJERCICIO 4. Stored Procedure: sp_generar_fechas_sin_pedidos
+-- Base de datos: jardineria7.
+-- (REPEAT, tabla permanente y TEMPORARY TABLE)
+-- Crear un procedimiento almacenado que reciba como par&#225;metro de entrada un a&#241;o.
+--
+-- Crear una tabla permanente llamada calendario_fechas, con una columna fecha de tipo DATE y clave primaria.
+-- La tabla debe conservar las fechas de a&#241;os anteriores.
+--
+-- Comprobar si existen pedidos en el a&#241;o indicado.
+--
+-- Si existen pedidos:
+-- 1. Generar todas las fechas del a&#241;o, desde el 1 de enero
+--    hasta el 31 de diciembre, utilizando un bucle REPEAT.
+-- 2. Utilizar INSERT IGNORE para evitar fechas duplicadas.
+-- 3. Crear o reemplazar una tabla temporal llamada
+--    fechas_sin_pedidos.
+-- 4. Almacenar las fechas del a&#241;o en las que no hubo pedidos.
+-- 5. Incluir el d&#237;a de la semana en espa&#241;ol y en min&#250;sculas.
+-- 6. Mostrar los resultados ordenados por fecha.
+--
+-- Si no existen pedidos en el a&#241;o indicado, mostrar un mensaje informativo.
+
+-- Crear la tabla si todav&#237;a no existe.
+    -- Conserva las fechas de los a&#241;os anteriores.
+    CREATE TABLE IF NOT EXISTS calendario_fechas (
+        fecha DATE PRIMARY KEY
+    );
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_generar_fechas_sin_pedidos(
+    IN anio INT
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE fecha_inicio DATE;
+    DECLARE fecha_fin DATE;
+
+    SET fecha_inicio = MAKEDATE(anio, 1);
+    SET fecha_fin = CONCAT(anio, &#39;-12-31&#39;);
+
+    -- Comprobar si existen pedidos en el a&#241;o indicado.
+    IF EXISTS (
+        SELECT 1
+        FROM pedido AS p
+        WHERE YEAR(p.fecha_pedido) = anio
+    ) THEN
+        -- Insertar todas las fechas del a&#241;o.
+        REPEAT
+            INSERT IGNORE INTO calendario_fechas (fecha)
+            VALUES (fecha_inicio);
+
+            SET fecha_inicio = DATE_ADD(fecha_inicio, INTERVAL 1 DAY);
+
+        UNTIL fecha_inicio &gt; fecha_fin
+        END REPEAT;
+                -- Eliminar la tabla temporal si ya existe.
+        DROP TEMPORARY TABLE IF EXISTS fechas_sin_pedidos;
+
+        -- Configurar los nombres de los d&#237;as en espa&#241;ol.
+        SET lc_time_names = &#39;es_ES&#39;;
+
+        -- Crear la tabla temporal con las fechas sin pedidos.
+        CREATE TEMPORARY TABLE fechas_sin_pedidos AS
+        SELECT
+            cf.fecha,
+            LOWER(DAYNAME(cf.fecha)) AS dia_semana
+        FROM calendario_fechas AS cf
+        WHERE YEAR(cf.fecha) = anio
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pedido AS p
+                WHERE p.fecha_pedido = cf.fecha
+            );
+
+        -- Mostrar los resultados ordenados por fecha.
+        SELECT
+            f.fecha,
+            f.dia_semana
+        FROM fechas_sin_pedidos AS f
+        ORDER BY f.fecha ASC;
+
+    ELSE
+        SELECT &#39;No existen pedidos en el a&#241;o indicado&#39; AS mensaje;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- COMPROBACI&#211;N PREVIA:
+-- Consultar los a&#241;os en los que existen pedidos.
+SELECT
+    YEAR(p.fecha_pedido) AS anio,
+    COUNT(*) AS total_pedidos
+FROM pedido AS p
+GROUP BY YEAR(p.fecha_pedido)
+ORDER BY anio ASC;
+
+-- COMPROBACI&#211;N 1: A&#241;o con pedidos y bisiesto (366 d&#237;as).
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2008);
+
+-- COMPROBACI&#211;N 2: Repetir el mismo a&#241;o.
+-- Verificar que no se duplican las fechas.
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2008);
+
+-- COMPROBACI&#211;N 3: A&#241;adir otro a&#241;o (365 d&#237;as).
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2009);
+
+-- COMPROBACI&#211;N 4: A&#241;o sin pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos(2026);
+
+-- COMPROBACI&#211;N 5: Verificar el calendario permanente.
+SELECT
+    YEAR(cf.fecha) AS anio,
+    COUNT(*) AS total_dias
+FROM calendario_fechas AS cf
+GROUP BY YEAR(cf.fecha)
+ORDER BY anio ASC;
+
+-- NOTA SOBRE REPEAT:
+-- Ejecuta las instrucciones al menos una vez.
+-- Comprueba la condici&#243;n al final del bucle.
+-- UNTIL indica cu&#225;ndo debe finalizar.
+-- INSERT IGNORE evita insertar fechas duplicadas.
+-- DATE_ADD incrementa la fecha un d&#237;a en cada iteraci&#243;n.</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench-4">
+            <h3 id="nota-workbench-4" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>La nota del ejercicio 5 indica que la sintaxis convencional con <code>DELIMITER %%</code> requiere <code>END%%</code> y que se mantiene <code>END;</code> en los ejercicios. No se documenta una incidencia específica para este ejercicio.</p>
+            <details class="source-note">
+              <summary>Ver nota original</summary>
+              <pre><code>-- NOTA SOBRE DELIMITER:
+-- La sintaxis convencional con DELIMITER %% requiere
+-- cerrar el procedimiento con END%%.
+-- En nuestra versión de MySQL Workbench, la ejecución
+-- realizada con END; ha funcionado correctamente.
+-- Mantenemos este formato en nuestros ejercicios.</code></pre>
+            </details>
+          </section>
+        </details>
+        <details class="exercise" id="ejercicio-5">
+          <summary>
+            <span class="exercise-number">5.</span>
+            <span><code>sp_generar_fechas_sin_pedidos_while</code> · Fechas sin pedidos · WHILE</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado original</h3>
+            <p>EJERCICO 5: Generaci&#243;n de calendario con bucle WHILE <br>Rehacer el procedimiento del ejercicio anterior usando un bucle WHILE ... DO ... END <br>WHILE en lugar de REPEAT, manteniendo exactamente el resto de la l&#243;gica (comprobaci&#243;n de pedidos del a&#241;o, tabla permanente calendario_fechas sin duplicados, tabla temporal <br>fechas_sin_pedidos con los campos fecha y  dia_semana y mensaje si no hay pedidos). <br>Nombra el procedimiento sp_generar_fechas_sin_pedidos_while.</p>
+            <p>Este procedimiento utiliza la tabla permanente calendario_fechas creada en el ejercicio 4.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Código, pruebas y anotaciones originales</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: sp_generar_fechas_sin_pedidos_while" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL de sp_generar_fechas_sin_pedidos_while"><code>-- EJERCICO 5: Generaci&#243;n de calendario con bucle WHILE 
+-- Rehacer el procedimiento del ejercicio anterior usando un bucle WHILE ... DO ... END 
+-- WHILE en lugar de REPEAT, manteniendo exactamente el resto de la l&#243;gica (comprobaci&#243;n de pedidos del a&#241;o, tabla permanente calendario_fechas sin duplicados, tabla temporal 
+-- fechas_sin_pedidos con los campos fecha y  dia_semana y mensaje si no hay pedidos). 
+-- Nombra el procedimiento sp_generar_fechas_sin_pedidos_while.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_generar_fechas_sin_pedidos_while(
+    IN anio INT
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE fecha_inicio DATE;
+    DECLARE fecha_fin DATE;
+
+    SET fecha_inicio = MAKEDATE(anio, 1);
+    SET fecha_fin = CONCAT(anio, &#39;-12-31&#39;);
+
+    -- Comprobar si existen pedidos en el a&#241;o indicado.
+    IF EXISTS (
+        SELECT 1
+        FROM pedido AS p
+        WHERE YEAR(p.fecha_pedido) = anio
+    ) THEN
+
+        -- Generar todas las fechas mediante WHILE.
+        WHILE fecha_inicio &lt;= fecha_fin DO
+
+            INSERT IGNORE INTO calendario_fechas (fecha)
+            VALUES (fecha_inicio);
+
+            SET fecha_inicio = DATE_ADD(fecha_inicio, INTERVAL 1 DAY);
+
+        END WHILE;
+
+        -- Eliminar la tabla temporal si ya existe.
+        DROP TEMPORARY TABLE IF EXISTS fechas_sin_pedidos;
+
+        -- Configurar los nombres de los d&#237;as en espa&#241;ol.
+        SET lc_time_names = &#39;es_ES&#39;;
+
+        -- Crear la tabla temporal con las fechas sin pedidos.
+        CREATE TEMPORARY TABLE fechas_sin_pedidos AS
+        SELECT
+            cf.fecha,
+            LOWER(DAYNAME(cf.fecha)) AS dia_semana
+        FROM calendario_fechas AS cf
+        WHERE YEAR(cf.fecha) = anio
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pedido AS p
+                WHERE p.fecha_pedido = cf.fecha
+            );
+
+        -- Mostrar los resultados ordenados por fecha.
+        SELECT
+            f.fecha,
+            f.dia_semana
+        FROM fechas_sin_pedidos AS f
+        ORDER BY f.fecha ASC;
+
+    ELSE
+        SELECT &#39;No existen pedidos en el a&#241;o indicado&#39; AS mensaje;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- NOTA SOBRE DELIMITER:
+-- La sintaxis convencional con DELIMITER %% requiere
+-- cerrar el procedimiento con END%%.
+-- En nuestra versi&#243;n de MySQL Workbench, la ejecuci&#243;n
+-- realizada con END; ha funcionado correctamente.
+-- Mantenemos este formato en nuestros ejercicios.
+
+-- PRUEBA 1: A&#241;o 2007 con pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_while(2007);
+
+-- PRUEBA 2: Comprobar que no se duplican las fechas.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_while(2007);
+
+-- PRUEBA 3: A&#241;o sin pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_while(2026);
+
+-- PRUEBA 4: Comprobar la tabla permanente.
+SELECT
+    YEAR(cf.fecha) AS anio,
+    COUNT(*) AS total_dias
+FROM calendario_fechas AS cf
+GROUP BY YEAR(cf.fecha)
+ORDER BY anio ASC;
+
+-- RESULTADOS VERIFICADOS:
+-- El bucle WHILE genera correctamente las fechas.
+-- A&#241;o 2007: 365 d&#237;as, 359 sin pedidos.
+-- Se conservan las fechas de los a&#241;os anteriores.
+-- No se duplican las fechas.
+-- Total calendario permanente: 1096 fechas.
+-- No se incorporan fechas del a&#241;o 2026.</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench-5">
+            <h3 id="nota-workbench-5" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>La sintaxis convencional con <code>DELIMITER %%</code> requiere <code>END%%</code>. En la versión de MySQL Workbench utilizada en clase, la ejecución con <code>END;</code> funcionó correctamente.</p>
+            <details class="source-note">
+              <summary>Ver nota original</summary>
+              <pre><code>-- NOTA SOBRE DELIMITER:
+-- La sintaxis convencional con DELIMITER %% requiere
+-- cerrar el procedimiento con END%%.
+-- En nuestra versión de MySQL Workbench, la ejecución
+-- realizada con END; ha funcionado correctamente.
+-- Mantenemos este formato en nuestros ejercicios.</code></pre>
+            </details>
+          </section>
+        </details>
+        <details class="exercise" id="ejercicio-6">
+          <summary>
+            <span class="exercise-number">6.</span>
+            <span><code>sp_generar_fechas_sin_pedidos_loop</code> · Fechas sin pedidos · LOOP y LEAVE</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado original</h3>
+            <p>EJERCICIO 6: Generaci&#243;n de calendario con bucle LOOP.<br>Rehacer el procedimiento del ejercicio anterior utilizando LOOP y LEAVE, manteniendo el resto de la l&#243;gica.<br>Utilizar una etiqueta para identificar el bucle.<br>Salir del bucle cuando la fecha supere el 31 de diciembre.<br>Nombrar el procedimiento: sp_generar_fechas_sin_pedidos_loop.</p>
+            <p>Este procedimiento utiliza la tabla permanente calendario_fechas creada en el ejercicio 4. El archivo no recoge resultados verificados para estas pruebas.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Código, pruebas y anotaciones originales</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: sp_generar_fechas_sin_pedidos_loop" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL de sp_generar_fechas_sin_pedidos_loop"><code>-- EJERCICIO 6: Generaci&#243;n de calendario con bucle LOOP.
+-- Rehacer el procedimiento del ejercicio anterior utilizando LOOP y LEAVE, manteniendo el resto de la l&#243;gica.
+-- Utilizar una etiqueta para identificar el bucle.
+-- Salir del bucle cuando la fecha supere el 31 de diciembre.
+-- Nombrar el procedimiento: sp_generar_fechas_sin_pedidos_loop.
+
+DELIMITER %%
+
+CREATE PROCEDURE jardineria7.sp_generar_fechas_sin_pedidos_loop(
+    IN anio INT
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE fecha_inicio DATE;
+    DECLARE fecha_fin DATE;
+
+    SET fecha_inicio = MAKEDATE(anio, 1);
+    SET fecha_fin = CONCAT(anio, &#39;-12-31&#39;);
+
+    -- Comprobar si existen pedidos en el a&#241;o indicado.
+    IF EXISTS (
+        SELECT 1
+        FROM pedido AS p
+        WHERE YEAR(p.fecha_pedido) = anio
+    ) THEN
+        -- Generar todas las fechas mediante LOOP.
+        generar_fechas: LOOP
+
+            -- Salir del bucle al superar el 31 de diciembre.
+            IF fecha_inicio &gt; fecha_fin THEN
+                LEAVE generar_fechas;
+            END IF;
+
+            INSERT IGNORE INTO calendario_fechas (fecha)
+            VALUES (fecha_inicio);
+
+            SET fecha_inicio = DATE_ADD(fecha_inicio, INTERVAL 1 DAY);
+
+        END LOOP generar_fechas;
+        -- Eliminar la tabla temporal si ya existe.
+        DROP TEMPORARY TABLE IF EXISTS fechas_sin_pedidos;
+
+        -- Configurar los nombres de los d&#237;as en espa&#241;ol.
+        SET lc_time_names = &#39;es_ES&#39;;
+
+        -- Crear la tabla temporal con las fechas sin pedidos.
+        CREATE TEMPORARY TABLE fechas_sin_pedidos AS
+        SELECT
+            cf.fecha,
+            LOWER(DAYNAME(cf.fecha)) AS dia_semana
+        FROM calendario_fechas AS cf
+        WHERE YEAR(cf.fecha) = anio
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pedido AS p
+                WHERE p.fecha_pedido = cf.fecha
+            );
+
+        -- Mostrar los resultados ordenados por fecha.
+        SELECT
+            f.fecha,
+            f.dia_semana
+        FROM fechas_sin_pedidos AS f
+        ORDER BY f.fecha ASC;
+
+    ELSE
+        SELECT &#39;No existen pedidos en el a&#241;o indicado&#39; AS mensaje;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- PRUEBA 1: A&#241;o 2006 con pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_loop(2006);
+
+-- PRUEBA 2: Comprobar que no se duplican las fechas.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_loop(2006);
+
+-- PRUEBA 3: A&#241;o sin pedidos.
+CALL jardineria7.sp_generar_fechas_sin_pedidos_loop(2026);
+
+-- PRUEBA 4: Comprobar la tabla permanente.
+SELECT
+    YEAR(cf.fecha) AS anio,
+    COUNT(*) AS total_dias
+FROM calendario_fechas AS cf
+GROUP BY YEAR(cf.fecha)
+ORDER BY anio ASC;</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench-6">
+            <h3 id="nota-workbench-6" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>La nota del ejercicio 5 indica que la sintaxis convencional con <code>DELIMITER %%</code> requiere <code>END%%</code> y que se mantiene <code>END;</code> en los ejercicios. No se documenta una incidencia específica para este ejercicio.</p>
+            <details class="source-note">
+              <summary>Ver nota original</summary>
+              <pre><code>-- NOTA SOBRE DELIMITER:
+-- La sintaxis convencional con DELIMITER %% requiere
+-- cerrar el procedimiento con END%%.
+-- En nuestra versión de MySQL Workbench, la ejecución
+-- realizada con END; ha funcionado correctamente.
+-- Mantenemos este formato en nuestros ejercicios.</code></pre>
+            </details>
+          </section>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
+      <p>Curso SOC · Bases de Datos MySQL</p>
+      <p>Yolanda Fontanillas</p>
+    </div>
+  </footer>
+</body>
+</html>

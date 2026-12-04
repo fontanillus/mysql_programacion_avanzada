@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Yolanda Fontanillas">
+  <title>Procedimientos almacenados y condicionales — Nóminas — MySQL UF05</title>
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./estilos.css">
+  <script src="./consultas.js" defer></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+  <header class="site-header">
+    <nav aria-label="Navegación principal" class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <a class="brand" href="./index.html">SQL <span>·</span> Curso SOC</a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <li><a href="./index.html">Inicio</a></li>
+        <li><a href="./funciones.html">Funciones UDF</a></li>
+        <li><a href="./stored_procedures.html">Procedimientos almacenados</a></li>
+        <li><a href="./nomina5.html" aria-current="page">Nóminas · Ejercicio 16</a></li>
+        <li><a href="./jardineria7.html">Jardinería · Ejercicio 16</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="flex-1">
+    <section class="hero">
+      <div class="shell py-12 sm:py-16">
+        <a class="back-link" href="./index.html">Volver al índice</a>
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Procedimientos almacenados y condicionales — Nóminas</h1>
+            <p class="mt-3 text-lg">Ejercicio 1 del bloque 16 sobre la base de datos <code>nomina5</code>.</p>
+          </div>
+          <a class="download" href="./nomina5.sql" download>Descargar nomina5.sql</a>
+        </div>
+      </div>
+    </section>
+    <section class="shell py-10 sm:py-14" aria-labelledby="ejercicios">
+      <h2 id="ejercicios" class="text-2xl font-bold tracking-tight">Ejercicios</h2>
+      <p class="mt-2 mb-5 text-slate-600">Abre cada ejercicio para consultar el enunciado, el código, las pruebas y las anotaciones originales. Los resultados indicados son los documentados en el archivo SQL.</p>
+      <p class="mt-2 mb-5 text-slate-600">Se conserva el cierre <code>END;</code> documentado en el entorno de MySQL Workbench de clase. Con <code>DELIMITER %%</code>, la sintaxis convencional para cerrar el procedimiento es <code>END%%</code>.</p>
+      <p id="estado-copia" class="sr-only" role="status"></p>
+      <div class="grid gap-3">
+        <details class="exercise" id="ejercicio-1">
+          <summary>
+            <span class="exercise-number">1.</span>
+            <span><code>sp_empleados_departamento</code> · Empleados por departamento</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado original</h3>
+            <p>EJERCICIO 1. Stored Procedure: sp_empleados_departamento<br>Utilizando la base de datos nomina5.<br>Crear un procedimiento almacenado al cual se le env&#237;e como par&#225;metro de entrada el pk_departamento y que devuelva los empleados que trabajan en el mismo.<br>Campos a devolver: pk_empleado, nombre_completo, fk_departamento y nombre del departamento.<br>Si el departamento no existe, devolver el mensaje: &#39;El departamento no existe&#39;.<br>Si no hay empleados en el departamento, devolver el mensaje: &#39;El departamento no tiene empleados&#39;.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Código, pruebas y anotaciones originales</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: sp_empleados_departamento" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="SQL de sp_empleados_departamento"><code>-- EJERCICIO 1. Stored Procedure: sp_empleados_departamento
+-- Utilizando la base de datos nomina5.
+-- Crear un procedimiento almacenado al cual se le env&#237;e como par&#225;metro de entrada el pk_departamento y que devuelva los empleados que trabajan en el mismo.
+-- Campos a devolver: pk_empleado, nombre_completo, fk_departamento y nombre del departamento.
+-- Si el departamento no existe, devolver el mensaje: &#39;El departamento no existe&#39;.
+-- Si no hay empleados en el departamento, devolver el mensaje: &#39;El departamento no tiene empleados&#39;.
+
+DELIMITER %%
+
+CREATE PROCEDURE nomina5.sp_empleados_departamento(
+    IN id_departamento INT
+)
+READS SQL DATA
+BEGIN
+    -- Comprobar si existe el departamento
+    IF NOT EXISTS (
+        SELECT 1
+        FROM departamento AS d
+        WHERE d.pk_departamento = id_departamento
+    ) THEN
+        SELECT &#39;El departamento no existe&#39; AS mensaje;
+
+    -- Comprobar si el departamento tiene empleados
+    ELSEIF NOT EXISTS (
+        SELECT 1
+        FROM empleado AS e
+        WHERE e.fk_departamento = id_departamento
+    ) THEN
+        SELECT &#39;El departamento no tiene empleados&#39; AS mensaje;
+
+    -- Si existe el departamento y tiene empleados
+    ELSE
+        SELECT
+            e.pk_empleado,
+            CONCAT(e.nombre, &#39; &#39;, e.apellido) AS nombre_completo,
+            e.fk_departamento,
+            d.departamento AS nombre_departamento
+        FROM empleado AS e
+        INNER JOIN departamento AS d
+            ON e.fk_departamento = d.pk_departamento
+        WHERE e.fk_departamento = id_departamento;
+
+    END IF;
+END;
+
+DELIMITER ;
+
+-- PRUEBA 1: Departamento existente con empleados.
+-- Resultado esperado: 10 empleados de Inform&#225;tica.
+CALL nomina5.sp_empleados_departamento(4);
+
+-- PRUEBA 2: Departamento inexistente.
+-- Resultado esperado: &#39;El departamento no existe&#39;.
+CALL nomina5.sp_empleados_departamento(999);
+
+-- Consulta auxiliar para localizar departamentos sin empleados.
+SELECT
+    d.pk_departamento,
+    d.departamento
+FROM departamento AS d
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM empleado AS e
+    WHERE e.fk_departamento = d.pk_departamento
+);
+
+-- PRUEBA 3: Departamento existente sin empleados (Marketing).
+-- Resultado esperado: &#39;El departamento no tiene empleados&#39;.
+CALL nomina5.sp_empleados_departamento(7);
+
+-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- La ejecuci&#243;n con END%% produjo un error. Se sustituy&#243; END%% por END; y el procedimiento se cre&#243; correctamente.
+-- Se verificaron las tres condiciones mediante CALL y todas devolvieron los resultados esperados.
+-- Esta soluci&#243;n funciona en nuestro entorno de trabajo.</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-workbench-1">
+            <h3 id="nota-workbench-1" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>La ejecución con <code>END%%</code> produjo un error. Al sustituirlo por <code>END;</code>, el procedimiento se creó correctamente en el entorno de trabajo. Se verificaron las tres condiciones mediante <code>CALL</code>.</p>
+            <details class="source-note">
+              <summary>Ver nota original</summary>
+              <pre><code>-- NOTA SOBRE DELIMITER EN MYSQL WORKBENCH:
+-- La ejecución con END%% produjo un error. Se sustituyó END%% por END; y el procedimiento se creó correctamente.
+-- Se verificaron las tres condiciones mediante CALL y todas devolvieron los resultados esperados.
+-- Esta solución funciona en nuestro entorno de trabajo.</code></pre>
+            </details>
+          </section>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
+      <p>Curso SOC · Bases de Datos MySQL</p>
+      <p>Yolanda Fontanillas</p>
+    </div>
+  </footer>
+</body>
+</html>

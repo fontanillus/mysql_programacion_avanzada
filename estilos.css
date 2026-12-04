@@ -60,6 +60,7 @@
 }
 .exercise > summary::-webkit-details-marker { display: none; }
 .exercise > summary:hover { background: #f0fdfa; border-radius: inherit; }
+.exercise > summary span { overflow-wrap: anywhere; }
 .exercise > summary::after {
   content: "";
   align-self: center;

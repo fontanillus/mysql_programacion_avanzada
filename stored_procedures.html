@@ -17,6 +17,8 @@
         <li><a href="./index.html">Inicio</a></li>
         <li><a href="./funciones.html">Funciones UDF</a></li>
         <li><a href="./stored_procedures.html" aria-current="page">Procedimientos almacenados</a></li>
+        <li><a href="./nomina5.html">Nóminas · Ejercicio 16</a></li>
+        <li><a href="./jardineria7.html">Jardinería · Ejercicio 16</a></li>
       </ul>
     </nav>
   </header>
@@ -36,6 +38,18 @@
     <section class="shell py-10 sm:py-14" aria-labelledby="ejercicios">
       <h2 id="ejercicios" class="text-2xl font-bold tracking-tight">Ejercicios</h2>
       <p class="mt-2 mb-5 text-slate-600">Abre el ejercicio para ver el enunciado y el código SQL.</p>
+      <div class="exercise-notes">
+        <details class="source-note">
+          <summary>Ver nota general original de jardineria7.sql</summary>
+          <pre><code>-- NOTA GENERAL: BASE DE DATOS jardineria7 para el EJERCICIO 15
+-- Base de datos destinada a los ejercicios de la UF05:
+-- Programación de objetos y gestión de usuarios.
+-- Se han creado las tablas y cargado los registros.
+-- La tabla formas_pago permanece vacía porque no existe en la base de datos original.
+-- Las formas de pago están almacenadas directamente en la columna forma_pago de la tabla pago.
+-- Se mantiene la tabla formas_pago para posibles ejercicios futuros.</code></pre>
+        </details>
+      </div>
       <p id="estado-copia" class="sr-only" role="status"></p>
       <div class="grid gap-3">
         <details class="exercise" id="ejercicio-3">
@@ -82,8 +96,9 @@ CALL sp_mayor_limite_credito(10000);</code></pre>
           </div>
           <section class="exercise-notes" aria-labelledby="nota-workbench">
             <h3 id="nota-workbench" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>Al ejecutar el bloque desde el script principal se produjo un error 1064. El procedimiento se creó correctamente desde una pestaña independiente, indicando la base de datos, usando <code>DELIMITER %%</code> y ejecutando el script sin seleccionar el código. No se identificó la causa exacta del error.</p>
             <details class="source-note">
-              <summary>Ver la incidencia con DELIMITER y su resolución</summary>
+              <summary>Ver nota original</summary>
               <pre><code>-- NOTA T&#201;CNICA:
 -- Error 1064 al ejecutar el bloque desde el script principal.
 -- Procedimiento creado correctamente desde una pesta&#241;a independiente:
