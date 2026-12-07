@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Yolanda Fontanillas">
+  <title>Procedimientos almacenados, cursores y manejadores — Jardinería — MySQL UF05</title>
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./estilos.css">
+  <script src="./consultas.js" defer></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+  <header class="site-header">
+    <nav aria-label="Navegación principal" class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <a class="brand" href="./index.html">SQL <span>·</span> Curso SOC</a>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <li><a href="./index.html">Inicio</a></li>
+        <li><a href="./funciones.html">Funciones UDF</a></li>
+        <li><a href="./stored_procedures.html">Procedimientos almacenados</a></li>
+        <li><a href="./nomina5.html">Nóminas · Ejercicio 16</a></li>
+        <li><a href="./jardineria7.html">Jardinería · Ejercicio 16</a></li>
+        <li><a href="./cursores.html" aria-current="page">Cursores · Ejercicio 17</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="flex-1">
+    <section class="hero">
+      <div class="shell py-12 sm:py-16">
+        <a class="back-link" href="./index.html">Volver al índice</a>
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Procedimientos almacenados, cursores y manejadores — Jardinería</h1>
+            <p class="mt-3 text-lg">Ejercicio 17 · Nivel avanzado · Base de datos <code>jardineria7</code>.</p>
+          </div>
+          <a class="download" href="./jardineria7.sql" download>Descargar jardineria7.sql</a>
+        </div>
+      </div>
+    </section>
+    <section class="shell py-10 sm:py-14" aria-labelledby="ejercicios">
+      <h2 id="ejercicios" class="text-2xl font-bold tracking-tight">Ejercicios</h2>
+      <p class="mt-2 mb-5 text-slate-600">Abre el ejercicio para consultar el enunciado, el código SQL, su ejecución y la comprobación de resultados.</p>
+      <p id="estado-copia" class="sr-only" role="status"></p>
+      <div class="grid gap-3">
+        <details class="exercise" id="ejercicio-1">
+          <summary>
+            <span class="exercise-number">1.</span>
+            <span><code>sp_calcular_bonificaciones_empleados</code> · Cálculo de bonificación escalonada por empleado</span>
+          </summary>
+          <div class="exercise-notes">
+            <h3 class="font-bold">Enunciado</h3>
+            <p>Crear un procedimiento almacenado que recorra mediante un cursor los empleados que atienden clientes con pagos registrados. Calcular la bonificación según el importe total cobrado: superior a 50.000 €: 5 %; entre 20.000 y 50.000 € inclusive: 3 %; inferior a 20.000 €: 1 %. Almacenar los resultados en la tabla permanente <code>bonificacion_empleados</code> y vaciarla antes de cada ejecución. Utilizar <code>CURSOR</code>, <code>CONTINUE HANDLER FOR NOT FOUND</code>, <code>LOOP</code>, <code>FETCH</code>, <code>IF</code>, <code>LEAVE</code> y <code>CLOSE</code>.</p>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Creación de la tabla y del procedimiento</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: creación de bonificaciones por empleado" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Creación de la tabla y del procedimiento de bonificaciones"><code>USE jardineria7;
+
+-- ============================================================
+-- UF05 - PROGRAMACIÓN DE OBJETOS MySQL
+-- EJERCICIO 17 - STORED PROCEDURES: CURSOR + HANDLER
+-- Base de datos: jardineria7
+-- ============================================================
+
+-- EJERCICIO 1. Cálculo de bonificación escalonada por empleado.
+-- Crear un procedimiento almacenado que recorra mediante un cursor los empleados que atienden clientes con pagos registrados.
+-- Calcular la bonificación según el importe total cobrado:
+-- Superior a 50.000 €: 5 %.
+-- Entre 20.000 y 50.000 € inclusive: 3 %.
+-- Inferior a 20.000 €: 1 %.
+-- Almacenar los resultados en la tabla permanente bonificacion_empleados.
+-- Vaciar la tabla antes de cada ejecución.
+-- Utilizar CURSOR, CONTINUE HANDLER FOR NOT FOUND, LOOP, FETCH, IF, LEAVE y CLOSE.
+
+USE jardineria7;
+
+-- EJERCICIO. Cálculo de bonificación escalonada por empleado
+-- (CURSOR + NOT FOUND HANDLER)
+-- Crear un procedimiento almacenado llamado sp_calcular_bonificaciones_empleados que recorra mediante un cursor los empleados que atienden clientes con pagos
+-- registrados y calcule una bonificación escalonada según el importe total cobrado de sus clientes asignados.
+
+-- EJERCICIO 1. TABLA DE DESTINO
+-- Crear, si no existe, una tabla permanente llamada bonificacion_empleados con las siguientes columnas:
+-- codigo_empleado INT PRIMARY KEY
+-- nombre_completo VARCHAR(160)
+-- total_cobrado DECIMAL(15,2)
+-- porcentaje_bono DECIMAL(5,2)
+-- importe_bono DECIMAL(15,2)
+-- Vaciar la tabla antes de cada ejecución para reflejar los datos vigentes.
+
+-- 1. TABLA DE DESTINO
+
+CREATE TABLE IF NOT EXISTS bonificacion_empleados (
+    codigo_empleado INT PRIMARY KEY,
+    nombre_completo VARCHAR(160),
+    total_cobrado DECIMAL(15,2),
+    porcentaje_bono DECIMAL(5,2),
+    importe_bono DECIMAL(15,2)
+);
+
+TRUNCATE TABLE bonificacion_empleados;
+
+-- 2. CURSOR
+-- Declarar un cursor que obtenga, por cada empleado con pagos asociados a sus clientes (empleado → cliente → pago), su pk_empleado, su nombre_completo y la suma total cobrada
+-- mediante COALESCE(SUM(p.total), 0).
+
+DELIMITER $$
+
+CREATE PROCEDURE sp_calcular_bonificaciones_empleados()
+MODIFIES SQL DATA
+BEGIN
+
+    -- Declaración de variables
+    DECLARE v_codigo_empleado INT;
+    DECLARE v_nombre_completo VARCHAR(160);
+    DECLARE v_total_cobrado DECIMAL(15,2);
+    DECLARE v_porcentaje_bono DECIMAL(5,2);
+    DECLARE v_importe_bono DECIMAL(15,2);
+    DECLARE v_fin INT DEFAULT 0;
+
+    -- 2. CURSOR
+    DECLARE cur_empleados CURSOR FOR
+        SELECT
+            e.pk_empleado,
+            CONCAT_WS(' ', e.nombre, e.apellido1, e.apellido2) AS nombre_completo,
+            COALESCE(SUM(p.total), 0) AS total_cobrado
+        FROM empleado AS e
+        INNER JOIN cliente AS c
+            ON e.pk_empleado = c.fk_representante_ventas
+        INNER JOIN pago AS p
+            ON c.pk_cliente = p.fk_cliente
+        GROUP BY
+            e.pk_empleado,
+            e.nombre,
+            e.apellido1,
+            e.apellido2;
+
+-- 3. MANEJADOR DE FIN DE CURSOR
+DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
+
+-- 1. TABLA DE DESTINO
+    CREATE TABLE IF NOT EXISTS bonificacion_empleados (
+        codigo_empleado INT PRIMARY KEY,
+        nombre_completo VARCHAR(160),
+        total_cobrado DECIMAL(15,2),
+        porcentaje_bono DECIMAL(5,2),
+        importe_bono DECIMAL(15,2)
+    );
+
+    TRUNCATE TABLE bonificacion_empleados;
+
+        -- 4. RECORRER LOS EMPLEADOS
+    OPEN cur_empleados;
+
+    bucle: LOOP
+
+        FETCH cur_empleados INTO
+            v_codigo_empleado,
+            v_nombre_completo,
+            v_total_cobrado;
+
+        IF v_fin = 1 THEN
+            LEAVE bucle;
+        END IF;
+
+-- Reglas de bonificación
+        IF v_total_cobrado &gt; 50000 THEN
+            SET v_porcentaje_bono = 5.00;
+
+        ELSEIF v_total_cobrado BETWEEN 20000 AND 50000 THEN
+            SET v_porcentaje_bono = 3.00;
+
+        ELSE
+            SET v_porcentaje_bono = 1.00;
+        END IF;
+
+-- Calcular el importe de la bonificación
+        SET v_importe_bono = ROUND(
+            v_total_cobrado * (v_porcentaje_bono / 100), 2
+        ); 
+
+-- Insertar los resultados
+        INSERT INTO bonificacion_empleados (
+            codigo_empleado,
+            nombre_completo,
+            total_cobrado,
+            porcentaje_bono,
+            importe_bono
+        )
+        VALUES (
+            v_codigo_empleado,
+            v_nombre_completo,
+            v_total_cobrado,
+            v_porcentaje_bono,
+            v_importe_bono
+        );
+
+    END LOOP bucle;
+
+    -- Cerrar el cursor
+    CLOSE cur_empleados;
+
+END;
+
+DELIMITER ;</code></pre>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Ejecución del procedimiento</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: ejecución del procedimiento de bonificaciones" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Ejecución del procedimiento de bonificaciones"><code>-- EJECUCIÓN DEL PROCEDIMIENTO ALMACENADO
+-- Ejecutar el procedimiento para calcular las bonificaciones
+-- de los empleados y almacenar los resultados en la tabla permanente.
+
+CALL sp_calcular_bonificaciones_empleados();</code></pre>
+          </div>
+          <div class="exercise-body">
+            <div class="code-toolbar flex flex-wrap items-center justify-between gap-3">
+              <span>MySQL · Comprobación de resultados</span>
+              <button class="copy-button" type="button" aria-label="Copiar SQL: comprobación de resultados de bonificaciones" hidden>Copiar SQL</button>
+            </div>
+            <pre tabindex="0" aria-label="Comprobación de resultados de bonificaciones"><code>-- COMPROBACIÓN DE RESULTADOS
+-- Mostrar las bonificaciones calculadas para cada empleado, ordenadas de mayor a menor importe total cobrado.
+-- Verificar que se aplican correctamente los porcentajes del 1 %, 3 % y 5 %.
+
+SELECT
+    b.codigo_empleado,
+    b.nombre_completo,
+    b.total_cobrado,
+    b.porcentaje_bono,
+    b.importe_bono
+FROM bonificacion_empleados AS b
+ORDER BY b.total_cobrado DESC;</code></pre>
+          </div>
+          <section class="exercise-notes" aria-labelledby="nota-delimiter">
+            <h3 id="nota-delimiter" class="font-bold">Nota técnica de MySQL Workbench</h3>
+            <p>En el entorno de MySQL Workbench utilizado, la creación funcionó con <code>DELIMITER $$</code>, el cierre <code>END;</code> y <code>DELIMITER ;</code>. La sintaxis convencional utiliza <code>END$$</code>; la causa de esta diferencia queda pendiente de verificar.</p>
+            <details class="source-note">
+              <summary>Ver nota original</summary>
+              <pre><code>-- NOTA TÉCNICA: DELIMITER
+-- En nuestro entorno MySQL Workbench, la creación del procedimiento ha funcionado utilizando DELIMITER $$ al inicio, END; al cerrar el procedimiento y DELIMITER ; al final.
+-- La sintaxis convencional utiliza END$$.
+-- La causa de esta diferencia queda pendiente de verificar.</code></pre>
+            </details>
+          </section>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell flex flex-wrap justify-between gap-x-8 gap-y-2 py-6">
+      <p>Curso SOC · Bases de Datos MySQL</p>
+      <p>Yolanda Fontanillas</p>
+    </div>
+  </footer>
+</body>
+</html>

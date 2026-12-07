@@ -1669,3 +1669,177 @@ SELECT
 FROM calendario_fechas AS cf
 GROUP BY YEAR(cf.fecha)
 ORDER BY anio ASC;
+
+USE jardineria7;
+
+-- ============================================================
+-- UF05 - PROGRAMACIÓN DE OBJETOS MySQL
+-- EJERCICIO 17 - STORED PROCEDURES: CURSOR + HANDLER
+-- Base de datos: jardineria7
+-- ============================================================
+
+-- EJERCICIO 1. Cálculo de bonificación escalonada por empleado.
+-- Crear un procedimiento almacenado que recorra mediante un cursor los empleados que atienden clientes con pagos registrados.
+-- Calcular la bonificación según el importe total cobrado:
+-- Superior a 50.000 €: 5 %.
+-- Entre 20.000 y 50.000 € inclusive: 3 %.
+-- Inferior a 20.000 €: 1 %.
+-- Almacenar los resultados en la tabla permanente bonificacion_empleados.
+-- Vaciar la tabla antes de cada ejecución.
+-- Utilizar CURSOR, CONTINUE HANDLER FOR NOT FOUND, LOOP, FETCH, IF, LEAVE y CLOSE.
+
+USE jardineria7;
+
+-- EJERCICIO. Cálculo de bonificación escalonada por empleado
+-- (CURSOR + NOT FOUND HANDLER)
+-- Crear un procedimiento almacenado llamado sp_calcular_bonificaciones_empleados que recorra mediante un cursor los empleados que atienden clientes con pagos
+-- registrados y calcule una bonificación escalonada según el importe total cobrado de sus clientes asignados.
+
+-- EJERCICIO 1. TABLA DE DESTINO
+-- Crear, si no existe, una tabla permanente llamada bonificacion_empleados con las siguientes columnas:
+-- codigo_empleado INT PRIMARY KEY
+-- nombre_completo VARCHAR(160)
+-- total_cobrado DECIMAL(15,2)
+-- porcentaje_bono DECIMAL(5,2)
+-- importe_bono DECIMAL(15,2)
+-- Vaciar la tabla antes de cada ejecución para reflejar los datos vigentes.
+
+-- 1. TABLA DE DESTINO
+
+CREATE TABLE IF NOT EXISTS bonificacion_empleados (
+    codigo_empleado INT PRIMARY KEY,
+    nombre_completo VARCHAR(160),
+    total_cobrado DECIMAL(15,2),
+    porcentaje_bono DECIMAL(5,2),
+    importe_bono DECIMAL(15,2)
+);
+
+TRUNCATE TABLE bonificacion_empleados;
+
+-- 2. CURSOR
+-- Declarar un cursor que obtenga, por cada empleado con pagos asociados a sus clientes (empleado → cliente → pago), su pk_empleado, su nombre_completo y la suma total cobrada
+-- mediante COALESCE(SUM(p.total), 0).
+
+DELIMITER $$
+
+CREATE PROCEDURE sp_calcular_bonificaciones_empleados()
+MODIFIES SQL DATA
+BEGIN
+
+    -- Declaración de variables
+    DECLARE v_codigo_empleado INT;
+    DECLARE v_nombre_completo VARCHAR(160);
+    DECLARE v_total_cobrado DECIMAL(15,2);
+    DECLARE v_porcentaje_bono DECIMAL(5,2);
+    DECLARE v_importe_bono DECIMAL(15,2);
+    DECLARE v_fin INT DEFAULT 0;
+
+    -- 2. CURSOR
+    DECLARE cur_empleados CURSOR FOR
+        SELECT
+            e.pk_empleado,
+            CONCAT_WS(' ', e.nombre, e.apellido1, e.apellido2) AS nombre_completo,
+            COALESCE(SUM(p.total), 0) AS total_cobrado
+        FROM empleado AS e
+        INNER JOIN cliente AS c
+            ON e.pk_empleado = c.fk_representante_ventas
+        INNER JOIN pago AS p
+            ON c.pk_cliente = p.fk_cliente
+        GROUP BY
+            e.pk_empleado,
+            e.nombre,
+            e.apellido1,
+            e.apellido2;
+
+-- 3. MANEJADOR DE FIN DE CURSOR
+DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
+
+-- 1. TABLA DE DESTINO
+    CREATE TABLE IF NOT EXISTS bonificacion_empleados (
+        codigo_empleado INT PRIMARY KEY,
+        nombre_completo VARCHAR(160),
+        total_cobrado DECIMAL(15,2),
+        porcentaje_bono DECIMAL(5,2),
+        importe_bono DECIMAL(15,2)
+    );
+
+    TRUNCATE TABLE bonificacion_empleados;
+
+        -- 4. RECORRER LOS EMPLEADOS
+    OPEN cur_empleados;
+
+    bucle: LOOP
+
+        FETCH cur_empleados INTO
+            v_codigo_empleado,
+            v_nombre_completo,
+            v_total_cobrado;
+
+        IF v_fin = 1 THEN
+            LEAVE bucle;
+        END IF;
+
+-- Reglas de bonificación
+        IF v_total_cobrado > 50000 THEN
+            SET v_porcentaje_bono = 5.00;
+
+        ELSEIF v_total_cobrado BETWEEN 20000 AND 50000 THEN
+            SET v_porcentaje_bono = 3.00;
+
+        ELSE
+            SET v_porcentaje_bono = 1.00;
+        END IF;
+
+-- Calcular el importe de la bonificación
+        SET v_importe_bono = ROUND(
+            v_total_cobrado * (v_porcentaje_bono / 100), 2
+        ); 
+
+-- Insertar los resultados
+        INSERT INTO bonificacion_empleados (
+            codigo_empleado,
+            nombre_completo,
+            total_cobrado,
+            porcentaje_bono,
+            importe_bono
+        )
+        VALUES (
+            v_codigo_empleado,
+            v_nombre_completo,
+            v_total_cobrado,
+            v_porcentaje_bono,
+            v_importe_bono
+        );
+
+    END LOOP bucle;
+
+    -- Cerrar el cursor
+    CLOSE cur_empleados;
+
+END;
+
+DELIMITER ;       
+
+-- EJECUCIÓN DEL PROCEDIMIENTO ALMACENADO
+-- Ejecutar el procedimiento para calcular las bonificaciones
+-- de los empleados y almacenar los resultados en la tabla permanente.
+
+CALL sp_calcular_bonificaciones_empleados();
+
+-- COMPROBACIÓN DE RESULTADOS
+-- Mostrar las bonificaciones calculadas para cada empleado, ordenadas de mayor a menor importe total cobrado.
+-- Verificar que se aplican correctamente los porcentajes del 1 %, 3 % y 5 %.
+
+SELECT
+    b.codigo_empleado,
+    b.nombre_completo,
+    b.total_cobrado,
+    b.porcentaje_bono,
+    b.importe_bono
+FROM bonificacion_empleados AS b
+ORDER BY b.total_cobrado DESC;
+
+-- NOTA TÉCNICA: DELIMITER
+-- En nuestro entorno MySQL Workbench, la creación del procedimiento ha funcionado utilizando DELIMITER $$ al inicio, END; al cerrar el procedimiento y DELIMITER ; al final.
+-- La sintaxis convencional utiliza END$$.
+-- La causa de esta diferencia queda pendiente de verificar.
