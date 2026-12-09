@@ -1843,3 +1843,82 @@ ORDER BY b.total_cobrado DESC;
 -- En nuestro entorno MySQL Workbench, la creación del procedimiento ha funcionado utilizando DELIMITER $$ al inicio, END; al cerrar el procedimiento y DELIMITER ; al final.
 -- La sintaxis convencional utiliza END$$.
 -- La causa de esta diferencia queda pendiente de verificar.
+
+-- ==============================================================================================
+-- EJERCICIO 19. GESTIÓN DE USUARIOS
+-- ==============================================================================================
+
+USE jardineria7;
+
+-- EJERCICIO 1. Crear usuario lector (lector_jardineria7).
+-- Usaré mi base de datos jardineria7
+-- JUSTIFICACIÓN:
+-- Aplicamos el principio de mínimo privilegio.
+-- Restringimos la conexión a localhost por seguridad.
+-- Concedemos únicamente SELECT sobre jardineria7.
+-- No permitimos modificar datos ni estructuras.
+-- No permitimos delegar privilegios.
+
+SHOW GRANTS; -- de mi perfil
+
+CREATE USER IF NOT EXISTS 'lector_jardineria7'@'localhost'
+IDENTIFIED BY 'TU_CONTRASEÑA_SEGURA';
+
+GRANT SELECT
+ON jardineria7.*
+TO 'lector_jardineria7'@'localhost';
+
+SHOW GRANTS FOR 'lector_jardineria7'@'localhost';
+
+-- EJERCICIO 2. Usuario gestor de pedidos y pagos (gestor_ventas_jardineria7).
+-- Debe poder conectarse desde localhost.
+-- Debe poder consultar (SELECT) todas las tablas de jardineria7.
+-- Solo debe poder insertar y actualizar (INSERT, UPDATE) registros en las tablas pedido y pago.
+-- No debe tener permiso de borrado (DELETE).
+-- No debe tener permisos administrativos ni de esquema.
+-- No debe poder delegar privilegios a otros usuarios.
+
+CREATE USER IF NOT EXISTS 'gestor_ventas_jardineria7'@'localhost'
+IDENTIFIED BY 'TU_CONTRASEÑA_SEGURA';
+
+GRANT SELECT
+ON jardineria7.*
+TO 'gestor_ventas_jardineria7'@'localhost';
+
+GRANT INSERT, UPDATE
+ON jardineria7.pedido
+TO 'gestor_ventas_jardineria7'@'localhost';
+
+GRANT INSERT, UPDATE
+ON jardineria7.pago
+TO 'gestor_ventas_jardineria7'@'localhost';
+
+SHOW GRANTS FOR 'gestor_ventas_jardineria7'@'localhost';
+
+-- DOCUMENTACIÓN DE CONEXIONES EN MYSQL WORKBENCH
+-- 1. Conexión "Lector jardineria7":
+--    Nombre de conexión: Lector jardineria7
+--    Hostname: localhost
+--    Port: 3306
+--    Username: lector_jardineria7
+--    Password: TU_CONTRASEÑA_SEGURA
+--    Base de datos predeterminada: jardineria7
+--
+-- 2. Conexión "Gestor ventas jardineria7":
+--    Nombre de conexión: Gestor ventas jardineria7
+--    Hostname: localhost
+--    Port: 3306
+--    Username: gestor_ventas_jardineria7
+--    Password: TU_CONTRASEÑA_SEGURA
+--    Base de datos predeterminada: jardineria7
+--
+-- COMPROBACIÓN SATISFACTORIA DE LAS DOS CONEXIONES:
+-- Al iniciar sesión como lector_jardineria7 se pudo ejecutar:
+-- SELECT * FROM jardineria7.cliente;
+-- La consulta devolvió datos y los intentos de modificar tablas fueron denegados.
+--
+-- Al iniciar sesión como gestor_ventas_jardineria7 se pudo ejecutar:
+-- SELECT * FROM jardineria7.pedido;
+-- SELECT * FROM jardineria7.pago;
+-- También se pudo comprobar INSERT y UPDATE sobre pedido y pago.
+-- Los permisos se verificaron con SHOW GRANTS para cada usuario.
